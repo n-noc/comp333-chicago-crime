@@ -1,0 +1,44 @@
+TASK 1 — INTEGRATION AND DATASET AWARENESS
+
+MY ROLE
+I reproduced and validated the integration, compared recommendations from GPT-6.2 Sol (Light) and Claude Sonnet 5.5 (Medium), and checked their claimed dataset familiarity. The prompts and full responses are saved under prompts/integration/.
+
+DATASET-AWARENESS COMPARISON
+Both models described general schemas and possible join keys while saying they could not reliably recall individual records. This provides evidence of claimed dataset familiarity but does not prove exact-record memorization or training-data membership. Claude initially described NOAA units as Fahrenheit and inches. ChatGPT left units uncertain. After reading the notebook, Claude qualified its claim. NOAA's LCDv2 bulk-file documentation supports Celsius and millimetres for the station-year file format we use. I therefore retained the metric interpretation while noting that download provenance should be preserved.
+
+WHAT I VALIDATED
+I reproduced the original integration and ran integration_validation.ipynb. It retained 1,618,004 unique crime IDs and the original arrest labels, with a 32-column saved export. All three many-to-one join checks passed without multiplying rows. I separately measured missing left keys, populated unmatched keys and missing measurements after a successful match.
+I also checked the CMAP crosswalk using a one-to-one outer merge. All 77 area codes matched, and all 77 names agreed after uppercasing, removing punctuation and dropping a leading THE. These checks are reproducible in results/integration/community_crosswalk_check.py, with JSON evidence beside it.
+
+COMPARISON OF INTEGRATION ADVICE
+- Both models recommended checking cardinality and measuring key matches separately from nonmissing payloads. I accepted these checks. They passed, while exposing 232,303 matched crime rows with missing precipitation.
+- Both raised weather units and timestamp alignment. I checked source documentation and raw METAR remarks rather than accepting either answer without evidence. I found 68 clock discrepancies among 61,844 parseable report remarks.
+- Claude's original distance comparison mishandled NaN values. Its follow-up fixed the null comparison but still allowed infinite values in its pair mask. ChatGPT's follow-up explicitly checked finite values. I used finite-pair comparisons and corrected DST counts to exclude pre-existing missing timestamps.
+- Both warned about duplicate weather keys. Inspection showed four repeated key pairs with different UTC times in their raw remarks, including a temperature disagreement. I rejected automatic key-based deletion pending a justified selection rule.
+- Both identified prediction-time availability questions. I retained these as limitations rather than declaring feature groups safe.
+
+EFFECT OF MY VALIDATION
+The added checks improved verification and exposed limitations without changing the integration output. The measured findings are row/label preservation, join coverage, missing-measurement counts, timestamp anomalies and repeated-report details. I have not measured an F1 improvement or created a corrected-weather output.
+Using both models helped identify and correct weaknesses in the proposed checks. Their agreement on a recommendation was not sufficient validation; I checked it against code, data and documentation.
+
+CRIME TIMESTAMP CHECK
+The City's published Date description identifies when an incident occurred and notes that it can be a best estimate. It is listed as a floating timestamp. This does not provide a report-received time or an explicit per-record UTC offset. I cannot validate a strict report-time prediction cutoff from this field alone. The full portal page timed out during retrieval; the field wording was available in the official portal's indexed schema excerpt. Timezone and DST semantics still require explicit confirmation.
+Source: https://data.cityofchicago.org/Public-Safety/Crimes-2001-to-Present/ijzp-q8t2
+
+FINAL INTEGRATION HANDOFF
+Reference inputs: the original downloaded crime, CMAP, station and seven NOAA files in notebooks/data/.
+Reference output: notebooks/data/crimes_integrated.csv, reproduced by notebooks/data_integration.ipynb.
+Row key: ID. Case Number repeats for 184 cases across 394 rows.
+Validation: notebooks/integration_validation.ipynb and results/integration/validation_output.txt.
+
+The reference is a reproducible retrospective integrated table. Weather clock exceptions, ambiguous incident times and source vintages limit claims about historical availability at report time. A corrected weather version would need full timestamp reconstruction, validated source conventions and a defined observation-selection rule. Keep any such variant separately and compare it on the same IDs.
+
+The cleaning teammate owns missing-value treatment and the two geographic anomalies. The transformation/feature-selection teammates own derived modeling features and retained predictors. The modeling teammate owns the fixed split, model training and F1 comparisons. My Task 1 work supplies the reference data, verification evidence and integration limitations.
+
+REMAINING TASK 1 PACKAGING
+Prepare my slide content, review the experiment metadata placeholders, then commit and push the task1-integration branch for team review. The saved files are local until committed and pushed.
+
+DOCUMENTATION
+https://www.ncei.noaa.gov/oa/local-climatological-data/v2/doc/lcdv2_DOCUMENTATION.pdf
+https://www.weather.gov/lot/weather_observations_faq
+https://data.cityofchicago.org/Public-Safety/Crimes-2001-to-Present/ijzp-q8t2

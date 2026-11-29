@@ -1,0 +1,618 @@
+[
+  {
+    "GEOID":1,
+    "GEOG":"Rogers Park",
+    "area_numbe":1,
+    "community":"ROGERS PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":2,
+    "GEOG":"West Ridge",
+    "area_numbe":2,
+    "community":"WEST RIDGE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":3,
+    "GEOG":"Uptown",
+    "area_numbe":3,
+    "community":"UPTOWN",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":4,
+    "GEOG":"Lincoln Square",
+    "area_numbe":4,
+    "community":"LINCOLN SQUARE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":5,
+    "GEOG":"North Center",
+    "area_numbe":5,
+    "community":"NORTH CENTER",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":6,
+    "GEOG":"Lake View",
+    "area_numbe":6,
+    "community":"LAKE VIEW",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":7,
+    "GEOG":"Lincoln Park",
+    "area_numbe":7,
+    "community":"LINCOLN PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":8,
+    "GEOG":"Near North Side",
+    "area_numbe":8,
+    "community":"NEAR NORTH SIDE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":9,
+    "GEOG":"Edison Park",
+    "area_numbe":9,
+    "community":"EDISON PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":10,
+    "GEOG":"Norwood Park",
+    "area_numbe":10,
+    "community":"NORWOOD PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":11,
+    "GEOG":"Jefferson Park",
+    "area_numbe":11,
+    "community":"JEFFERSON PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":12,
+    "GEOG":"Forest Glen",
+    "area_numbe":12,
+    "community":"FOREST GLEN",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":13,
+    "GEOG":"North Park",
+    "area_numbe":13,
+    "community":"NORTH PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":14,
+    "GEOG":"Albany Park",
+    "area_numbe":14,
+    "community":"ALBANY PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":15,
+    "GEOG":"Portage Park",
+    "area_numbe":15,
+    "community":"PORTAGE PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":16,
+    "GEOG":"Irving Park",
+    "area_numbe":16,
+    "community":"IRVING PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":17,
+    "GEOG":"Dunning",
+    "area_numbe":17,
+    "community":"DUNNING",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":18,
+    "GEOG":"Montclare",
+    "area_numbe":18,
+    "community":"MONTCLARE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":19,
+    "GEOG":"Belmont Cragin",
+    "area_numbe":19,
+    "community":"BELMONT CRAGIN",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":20,
+    "GEOG":"Hermosa",
+    "area_numbe":20,
+    "community":"HERMOSA",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":21,
+    "GEOG":"Avondale",
+    "area_numbe":21,
+    "community":"AVONDALE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":22,
+    "GEOG":"Logan Square",
+    "area_numbe":22,
+    "community":"LOGAN SQUARE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":23,
+    "GEOG":"Humboldt Park",
+    "area_numbe":23,
+    "community":"HUMBOLDT PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":24,
+    "GEOG":"West Town",
+    "area_numbe":24,
+    "community":"WEST TOWN",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":25,
+    "GEOG":"Austin",
+    "area_numbe":25,
+    "community":"AUSTIN",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":26,
+    "GEOG":"West Garfield Park",
+    "area_numbe":26,
+    "community":"WEST GARFIELD PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":27,
+    "GEOG":"East Garfield Park",
+    "area_numbe":27,
+    "community":"EAST GARFIELD PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":28,
+    "GEOG":"Near West Side",
+    "area_numbe":28,
+    "community":"NEAR WEST SIDE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":29,
+    "GEOG":"North Lawndale",
+    "area_numbe":29,
+    "community":"NORTH LAWNDALE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":30,
+    "GEOG":"South Lawndale",
+    "area_numbe":30,
+    "community":"SOUTH LAWNDALE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":31,
+    "GEOG":"Lower West Side",
+    "area_numbe":31,
+    "community":"LOWER WEST SIDE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":32,
+    "GEOG":"The Loop",
+    "area_numbe":32,
+    "community":"LOOP",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":33,
+    "GEOG":"Near South Side",
+    "area_numbe":33,
+    "community":"NEAR SOUTH SIDE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":34,
+    "GEOG":"Armour Square",
+    "area_numbe":34,
+    "community":"ARMOUR SQUARE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":35,
+    "GEOG":"Douglas",
+    "area_numbe":35,
+    "community":"DOUGLAS",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":36,
+    "GEOG":"Oakland",
+    "area_numbe":36,
+    "community":"OAKLAND",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":37,
+    "GEOG":"Fuller Park",
+    "area_numbe":37,
+    "community":"FULLER PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":38,
+    "GEOG":"Grand Boulevard",
+    "area_numbe":38,
+    "community":"GRAND BOULEVARD",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":39,
+    "GEOG":"Kenwood",
+    "area_numbe":39,
+    "community":"KENWOOD",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":40,
+    "GEOG":"Washington Park",
+    "area_numbe":40,
+    "community":"WASHINGTON PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":41,
+    "GEOG":"Hyde Park",
+    "area_numbe":41,
+    "community":"HYDE PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":42,
+    "GEOG":"Woodlawn",
+    "area_numbe":42,
+    "community":"WOODLAWN",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":43,
+    "GEOG":"South Shore",
+    "area_numbe":43,
+    "community":"SOUTH SHORE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":44,
+    "GEOG":"Chatham",
+    "area_numbe":44,
+    "community":"CHATHAM",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":45,
+    "GEOG":"Avalon Park",
+    "area_numbe":45,
+    "community":"AVALON PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":46,
+    "GEOG":"South Chicago",
+    "area_numbe":46,
+    "community":"SOUTH CHICAGO",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":47,
+    "GEOG":"Burnside",
+    "area_numbe":47,
+    "community":"BURNSIDE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":48,
+    "GEOG":"Calumet Heights",
+    "area_numbe":48,
+    "community":"CALUMET HEIGHTS",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":49,
+    "GEOG":"Roseland",
+    "area_numbe":49,
+    "community":"ROSELAND",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":50,
+    "GEOG":"Pullman",
+    "area_numbe":50,
+    "community":"PULLMAN",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":51,
+    "GEOG":"South Deering",
+    "area_numbe":51,
+    "community":"SOUTH DEERING",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":52,
+    "GEOG":"East Side",
+    "area_numbe":52,
+    "community":"EAST SIDE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":53,
+    "GEOG":"West Pullman",
+    "area_numbe":53,
+    "community":"WEST PULLMAN",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":54,
+    "GEOG":"Riverdale",
+    "area_numbe":54,
+    "community":"RIVERDALE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":55,
+    "GEOG":"Hegewisch",
+    "area_numbe":55,
+    "community":"HEGEWISCH",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":56,
+    "GEOG":"Garfield Ridge",
+    "area_numbe":56,
+    "community":"GARFIELD RIDGE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":57,
+    "GEOG":"Archer Heights",
+    "area_numbe":57,
+    "community":"ARCHER HEIGHTS",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":58,
+    "GEOG":"Brighton Park",
+    "area_numbe":58,
+    "community":"BRIGHTON PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":59,
+    "GEOG":"McKinley Park",
+    "area_numbe":59,
+    "community":"MCKINLEY PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":60,
+    "GEOG":"Bridgeport",
+    "area_numbe":60,
+    "community":"BRIDGEPORT",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":61,
+    "GEOG":"New City",
+    "area_numbe":61,
+    "community":"NEW CITY",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":62,
+    "GEOG":"West Elsdon",
+    "area_numbe":62,
+    "community":"WEST ELSDON",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":63,
+    "GEOG":"Gage Park",
+    "area_numbe":63,
+    "community":"GAGE PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":64,
+    "GEOG":"Clearing",
+    "area_numbe":64,
+    "community":"CLEARING",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":65,
+    "GEOG":"West Lawn",
+    "area_numbe":65,
+    "community":"WEST LAWN",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":66,
+    "GEOG":"Chicago Lawn",
+    "area_numbe":66,
+    "community":"CHICAGO LAWN",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":67,
+    "GEOG":"West Englewood",
+    "area_numbe":67,
+    "community":"WEST ENGLEWOOD",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":68,
+    "GEOG":"Englewood",
+    "area_numbe":68,
+    "community":"ENGLEWOOD",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":69,
+    "GEOG":"Greater Grand Crossing",
+    "area_numbe":69,
+    "community":"GREATER GRAND CROSSING",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":70,
+    "GEOG":"Ashburn",
+    "area_numbe":70,
+    "community":"ASHBURN",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":71,
+    "GEOG":"Auburn Gresham",
+    "area_numbe":71,
+    "community":"AUBURN GRESHAM",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":72,
+    "GEOG":"Beverly",
+    "area_numbe":72,
+    "community":"BEVERLY",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":73,
+    "GEOG":"Washington Heights",
+    "area_numbe":73,
+    "community":"WASHINGTON HEIGHTS",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":74,
+    "GEOG":"Mount Greenwood",
+    "area_numbe":74,
+    "community":"MOUNT GREENWOOD",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":75,
+    "GEOG":"Morgan Park",
+    "area_numbe":75,
+    "community":"MORGAN PARK",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":76,
+    "GEOG":"O'Hare",
+    "area_numbe":76,
+    "community":"OHARE",
+    "_merge":"both",
+    "normalized_name_match":true
+  },
+  {
+    "GEOID":77,
+    "GEOG":"Edgewater",
+    "area_numbe":77,
+    "community":"EDGEWATER",
+    "_merge":"both",
+    "normalized_name_match":true
+  }
+]
