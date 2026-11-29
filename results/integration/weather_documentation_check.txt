@@ -1,0 +1,34 @@
+WEATHER DOCUMENTATION AND TIMING CHECK — 2026-11-29
+
+I checked NOAA's LCDv2 documentation and compared the local CSV timestamps with UTC time groups preserved in the raw weather remarks. I kept the current integration as the reference version while investigating timing discrepancies.
+
+DOCUMENTED FINDINGS
+1. Units: bulk LCDv2 station-year CSVs use Celsius for HourlyDryBulbTemperature and millimetres for HourlyPrecipitation (PDF pages 2–4). Custom-order exports can use different units, so download provenance remains relevant.
+2. Precipitation: the documentation's precipitation indicators identify blanks as missing or unreported and explicitly say not to assume zero. T means a trace, which is greater than zero but below the measurement threshold. The current T-to-zero conversion is an approximation that should be disclosed; keeping a trace flag is a possible preparation improvement.
+3. Sub-hourly precipitation: the hourly-observation section describes preceding-hour accumulated precipitation for sub-hourly reports. Taking the maximum within a clock hour is therefore a chosen summary of overlapping windows, not a demonstrated total for that exact clock hour.
+4. Timing: the LCD documentation describes Local Standard Time without DST in its form sections. The NWS Chicago METAR FAQ explains that DDHHMMZ times in raw METAR messages are UTC. That provides an independent clock reference for records whose remarks contain a parseable report.
+
+LOCAL TIMING AUDIT
+I selected all 74,598 FM-15/FM-16 rows. I parsed KORD METAR/SPECI UTC time groups from 61,844 remarks; 12,754 did not match this parser. Comparing time-of-day modulo 24 hours gave:
+- 61,776 reports with UTC minus CSV clock = 6 hours.
+- 40 reports with a 7-hour difference.
+- 28 reports with a 5-hour difference.
+Thus 68 parsed reports disagree with fixed UTC-minus-6 clock alignment. This supports the predominant LST interpretation but identifies exceptions requiring investigation. The audit compares clock values only; it does not reconstruct full UTC dates, establish publication times, or resolve unparsed remarks.
+
+REPEATED WEATHER KEYS
+Four station/date/report-type pairs repeat. Their raw remarks contain different UTC report times. For example, the two rows labeled 2025-03-08 20:51 contain 090251Z and 090351Z and temperatures 6.1 and 5.6. This is evidence of timestamp inconsistency between CSV keys and raw reports; it is not enough to identify the upstream cause or choose which timestamp to trust for every row. These are not exact full-row duplicates.
+
+MY INTEGRATION DECISION
+I retain the existing integration as the reference and preserve these anomalies for the team. I will not drop reports based only on repeated station/date/type keys or assume that the existing hourly average resolves the timing issue. I recommend investigating UTC-date reconstruction from raw remarks and testing a separate corrected variant before adopting it. A backward as-of join would also require a documented timestamp interpretation, observation-selection rule and tolerance; publication-time availability would remain a separate question.
+
+HANDOFF
+The modeling teammate can use the current reference to build the reproducible baseline, while recording the timing limitation and avoiding a claim that all weather was available at report time. Any corrected weather variant must use the same evaluation IDs and modeling protocol. F1 effects remain unmeasured. The cleaning/transformation teammates should preserve missing precipitation and consider a trace flag. The crime Date/report-time interpretation still needs independent confirmation.
+
+REPRODUCIBLE FILES
+Run python results/integration/weather_timing_audit.py from the repository. It reads notebooks/data/weather and saves weather_timing_audit.json and weather_duplicate_details.json. The JSON includes the limitations and raw remarks for repeated keys.
+
+SOURCES
+NOAA LCDv2 documentation, pages 2–4 and 11–12:
+https://www.ncei.noaa.gov/oa/local-climatological-data/v2/doc/lcdv2_DOCUMENTATION.pdf
+NWS Chicago weather-observations FAQ:
+https://www.weather.gov/lot/weather_observations_faq

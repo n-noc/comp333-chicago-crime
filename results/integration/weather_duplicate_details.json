@@ -1,0 +1,186 @@
+[
+  {
+    "key": [
+      "USW00094846",
+      "2024-03-09T20:51:00",
+      "FM-15"
+    ],
+    "differing_columns": [
+      "HourlyPressureChange",
+      "HourlyPressureTendency",
+      "HourlyWindDirection",
+      "HourlyWindSpeed",
+      "REM"
+    ],
+    "records": [
+      {
+        "source_file": "LCD_USW00094846_2024.csv",
+        "STATION": "USW00094846",
+        "DATE": "2024-03-09T20:51:00",
+        "REPORT_TYPE": "FM-15",
+        "HourlyDryBulbTemperature": 1.7,
+        "HourlyPrecipitation": "0.0",
+        "REM": "MET10203/09/24 20:51:01 METAR KORD 100251Z 28008KT 10SM SCT060 02/M06 A2993 RMK AO2 SLP140 T00171061 51019 $",
+        "HourlyPressureChange": 1.9,
+        "HourlyPressureTendency": 1.0,
+        "HourlyWindDirection": "280",
+        "HourlyWindSpeed": 4.1
+      },
+      {
+        "source_file": "LCD_USW00094846_2024.csv",
+        "STATION": "USW00094846",
+        "DATE": "2024-03-09T20:51:00",
+        "REPORT_TYPE": "FM-15",
+        "HourlyDryBulbTemperature": 1.7,
+        "HourlyPrecipitation": "0.0",
+        "REM": "MET09603/09/24 21:51:02 METAR KORD 100351Z 30010KT 10SM SCT060 02/M06 A2993 RMK AO2 SLP140 T00171061 $",
+        "HourlyPressureChange": null,
+        "HourlyPressureTendency": null,
+        "HourlyWindDirection": "300",
+        "HourlyWindSpeed": 5.1
+      }
+    ]
+  },
+  {
+    "key": [
+      "USW00094846",
+      "2024-11-03T01:51:00",
+      "FM-15"
+    ],
+    "differing_columns": [
+      "HourlySkyConditions",
+      "HourlySeaLevelPressure",
+      "HourlyWindDirection",
+      "HourlyWindSpeed",
+      "REM"
+    ],
+    "records": [
+      {
+        "source_file": "LCD_USW00094846_2024.csv",
+        "STATION": "USW00094846",
+        "DATE": "2024-11-03T01:51:00",
+        "REPORT_TYPE": "FM-15",
+        "HourlyDryBulbTemperature": 10.6,
+        "HourlyPrecipitation": "0.0",
+        "REM": "MET11211/03/24 00:51:02 METAR KORD 030651Z 11007KT 10SM BKN100 BKN170 OVC250 11/02 A3023 RMK AO2 SLP237 T01060017 (LH)",
+        "HourlySkyConditions": "BKN:07 30.48 BKN:07 51.82 OVC:08 76.2",
+        "HourlySeaLevelPressure": 1023.7,
+        "HourlyWindDirection": "110",
+        "HourlyWindSpeed": 3.6
+      },
+      {
+        "source_file": "LCD_USW00094846_2024.csv",
+        "STATION": "USW00094846",
+        "DATE": "2024-11-03T01:51:00",
+        "REPORT_TYPE": "FM-15",
+        "HourlyDryBulbTemperature": 10.6,
+        "HourlyPrecipitation": "0.0",
+        "REM": "MET10511/03/24 01:51:02 METAR KORD 030751Z 14006KT 10SM BKN110 OVC250 11/02 A3023 RMK AO2 SLP238 T01060017 (LH)",
+        "HourlySkyConditions": "BKN:07 33.53 OVC:08 76.2",
+        "HourlySeaLevelPressure": 1023.8,
+        "HourlyWindDirection": "140",
+        "HourlyWindSpeed": 3.1
+      }
+    ]
+  },
+  {
+    "key": [
+      "USW00094846",
+      "2025-03-08T20:51:00",
+      "FM-15"
+    ],
+    "differing_columns": [
+      "HourlyDewPointTemperature",
+      "HourlyDryBulbTemperature",
+      "HourlyPressureChange",
+      "HourlyPressureTendency",
+      "HourlySkyConditions",
+      "HourlySeaLevelPressure",
+      "HourlyWetBulbTemperature",
+      "HourlyWindDirection",
+      "HourlyWindSpeed",
+      "REM"
+    ],
+    "records": [
+      {
+        "source_file": "LCD_USW00094846_2025.csv",
+        "STATION": "USW00094846",
+        "DATE": "2025-03-08T20:51:00",
+        "REPORT_TYPE": "FM-15",
+        "HourlyDryBulbTemperature": 6.1,
+        "HourlyPrecipitation": "0.0",
+        "REM": "MET10003/08/25 20:51:01 METAR KORD 090251Z 25009KT 10SM FEW095 06/M02 A2997 RMK AO2 SLP155 T00611017 53001",
+        "HourlyDewPointTemperature": -1.7,
+        "HourlyPressureChange": 0.1,
+        "HourlyPressureTendency": 3.0,
+        "HourlySkyConditions": "FEW:02 28.96",
+        "HourlySeaLevelPressure": 1015.5,
+        "HourlyWetBulbTemperature": 2.9,
+        "HourlyWindDirection": "250",
+        "HourlyWindSpeed": "4.6"
+      },
+      {
+        "source_file": "LCD_USW00094846_2025.csv",
+        "STATION": "USW00094846",
+        "DATE": "2025-03-08T20:51:00",
+        "REPORT_TYPE": "FM-15",
+        "HourlyDryBulbTemperature": 5.6,
+        "HourlyPrecipitation": "0.0",
+        "REM": "MET09103/08/25 21:51:01 METAR KORD 090351Z 26010KT 10SM CLR 06/M02 A2997 RMK AO2 SLP156 T00561022",
+        "HourlyDewPointTemperature": -2.2,
+        "HourlyPressureChange": null,
+        "HourlyPressureTendency": null,
+        "HourlySkyConditions": "CLR:00",
+        "HourlySeaLevelPressure": 1015.6,
+        "HourlyWetBulbTemperature": 2.4,
+        "HourlyWindDirection": "260",
+        "HourlyWindSpeed": "5.1"
+      }
+    ]
+  },
+  {
+    "key": [
+      "USW00094846",
+      "2025-11-02T01:51:00",
+      "FM-15"
+    ],
+    "differing_columns": [
+      "HourlyAltimeterSetting",
+      "HourlySkyConditions",
+      "HourlySeaLevelPressure",
+      "HourlyWindDirection",
+      "HourlyWindSpeed",
+      "REM"
+    ],
+    "records": [
+      {
+        "source_file": "LCD_USW00094846_2025.csv",
+        "STATION": "USW00094846",
+        "DATE": "2025-11-02T01:51:00",
+        "REPORT_TYPE": "FM-15",
+        "HourlyDryBulbTemperature": 5.6,
+        "HourlyPrecipitation": null,
+        "REM": "MET092METAR KORD 020651Z 29004KT 10SM FEW015 FEW034 SCT065 06/04 A3015 RMK AO2 SLP212 T00560044 $=",
+        "HourlyAltimeterSetting": 1021.0,
+        "HourlySkyConditions": "FEW:02 4.57 FEW:02 10.36 SCT:04 19.81",
+        "HourlySeaLevelPressure": 1021.2,
+        "HourlyWindDirection": "290",
+        "HourlyWindSpeed": "2.1"
+      },
+      {
+        "source_file": "LCD_USW00094846_2025.csv",
+        "STATION": "USW00094846",
+        "DATE": "2025-11-02T01:51:00",
+        "REPORT_TYPE": "FM-15",
+        "HourlyDryBulbTemperature": 5.6,
+        "HourlyPrecipitation": null,
+        "REM": "MET092METAR KORD 020751Z 00000KT 10SM SCT025 BKN032 BKN075 06/04 A3016 RMK AO2 SLP216 T00560044 $=",
+        "HourlyAltimeterSetting": 1021.3,
+        "HourlySkyConditions": "SCT:04 7.62 BKN:07 9.75 BKN:07 22.86",
+        "HourlySeaLevelPressure": 1021.6,
+        "HourlyWindDirection": "000",
+        "HourlyWindSpeed": "0"
+      }
+    ]
+  }
+]

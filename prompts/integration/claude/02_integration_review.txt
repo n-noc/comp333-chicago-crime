@@ -1,0 +1,442 @@
+Experiment: Integration review
+Platform: claude
+Selected model and version: Claude Sonnet 5.5
+Date recorded: 2026-11-29
+Date of exchange: 2026-11-29
+Settings and tools enabled: Medium thinking; Manual mode, based on my recorded selection. I need to confirm these settings were unchanged for this exchange. The response states that the notebook was read without execution.
+Files or data supplied: data_integration.ipynb; no CSV files supplied.
+
+PROMPT
+I am completing the data integration stage of a COMP333 project. Our task is binary classification to predict whether a reported Chicago crime leads to an arrest. The target column is `Arrest`.
+
+We combine four sources:
+- Chicago Crimes—2001 to Present, filtered to 2020 onward.
+- CMAP Community Data Snapshots, linked by community area.
+- City of Chicago Police Stations, linked by police district.
+- NOAA Local Climatological Data from Chicago O’Hare, linked by date and hour.
+
+I have attached our existing integration notebook. Review its code and saved outputs. The large CSV files are not attached, so distinguish findings supported by the notebook from checks that require the underlying data.
+
+Please:
+1. Explain the integration process, including what each output row represents, the join keys, join types, and derived fields.
+2. Identify possible problems involving key formats, duplicate keys, missing matches, row multiplication, timestamps and daylight saving time, weather units and quality flags, and geographic coordinates.
+3. Give concise pandas checks to validate the joins, row counts, key uniqueness, matching rates, and derived fields.
+4. Recommend corrections where justified. Explain the evidence and how to validate each correction. Identify anything requiring source documentation or the underlying data.
+5. Explain how to compare the original integration with your proposed changes and measure their effects.
+6. Identify any integration choices that could introduce information unavailable when a crime is reported.
+
+Focus on integration. Do not invent execution results or model scores. For each issue, identify the relevant notebook section, the evidence, the proposed action, and the validation needed.
+
+
+RESPONSE
+I read the notebook without running anything, so every tag below says what supports the claim:
+- [NB] is printed in a saved output.
+- [DER] is my arithmetic on printed numbers.
+- [CODE] is read from the source but not executed.
+- [DATA] needs the underlying CSVs.
+- [DOC] needs source documentation.
+- CMAP grain. I guessed one row per geography per year. The notebook shows 77 rows × 181 columns, so it is one snapshot per community area [NB].
+- Station table. It includes a "Headquarters" row, and crime districts 31 and 61 have no station [NB].
+- Weather units. I said °F and inches from memory. The notebook comment says LCD v2 uses °C and mm. The notebook never prints a temperature value, so I treat both claims as unverified until checked against the data and documentation.
+- Confirmed. The date format, the lowercase true/false booleans, the FM-15/FM-16 report types, and districts 13, 21 and 23 being absent.
+Output row: one row per crime record (ID, unique [NB]) with Year ≥ 2020. It is not one row per case: 184 Case Numbers appear on more than one ID (see I3). The result is 1,618,004 × 32 [NB].
+Derived fields:
+- hour_lst: the crime time localized to America/Chicago, converted to UTC−6, and floored to the hour.
+- UNEMP_RATE: UNEMP / IN_LBFRC.
+- dist_own_station_km, dist_nearest_station_km and nearest_station_district: haversine distances from block-level lat/lon.
+- Dropped from the output: Location, X Coordinate, Y Coordinate and the station lat/lon.
+I1. The saved outputs may not match the code (cells c03, c08, c10, c16, c17)
+- Evidence: c03, c08 and c10 have null execution counts, and c16 and c17 both show 11 [NB]. c08's output prints "raw values" and an unpadded-vs-padded check, but its code has no print statements. c17 refers to a "section D" that isn't in this notebook. chk, norm, same_except_id, multi, ex, no_station and N_CRIMES are computed but never shown or used.
+- Action: restart and run all. Turn the unused computations into printed checks or asserts.
+- Validate: a clean top-to-bottom run reproduces the same counts.
+I2. Row preservation and key uniqueness are not enforced
+- Evidence: the output has 1,618,004 rows, the same as c03 [NB]. The right-hand keys appear unique (census 77 groups for 77 rows, stations 22 for 22) [NB]. The merges have no validate= argument [CODE].
+- Action: add validate="m:1" to each merge and assert len(m) == N_CRIMES.
+- Validate: checks A and B below.
+I3. Duplicate Case Numbers, and the deduplication that wasn't done (§2, §8)
+- Evidence: Case Number → ID shows 184 violating groups and 210 surplus rows. This matches 1,618,004 − 1,617,794 = 210 [NB]. same_except_id was computed but its result was never printed or used [CODE].
+- Action: inspect first. Rows identical except ID are candidate duplicates. Rows that differ may be legitimate multi-offence incidents. Do not drop anything until you have inspected them. Either way, split train and test by Case Number, because rows sharing a case would otherwise leak across the split.
+- Validate: check C. This needs [DATA] and probably [DOC] on how the portal treats multiple rows per case.
+I4. District key and unmatched stations (§3)
+- Evidence: crimes include districts 31 and 61, which have no station [NB]. The station match rate is 99.8600% [NB], so about 2,265 rows are unmatched [DER, ±a few from rounding]. The notebook doesn't say which districts they belong to. Beat[:2] == District fails for 188 rows [NB], and some beats map to two districts.
+- Action: keep these rows with a NaN station and a no_station flag. Don't drop them.
+- Validate: check D confirms the unmatched rows come only from 31 and 61. What those codes mean needs [DOC].
+I5. Community Area missing or 0, and census semantics (§4)
+- Evidence: 2,341 rows have no census match (99.8553%) [NB]. The printed label attributes this to a missing or 0 area, but the code only counts MEDINC NaNs, so the cause is an assumption. chk was never displayed, so the census-versus-lookup name check isn't evidenced. Avalon Park has TOT_POP = 9024.436552 and MEDINC = 57862.600561 while other areas are whole numbers [NB]. That suggests allocated or interpolated values, which needs [DOC]. EMP + UNEMP − IN_LBFRC reaches 137 [NB], so check which labour-force definition UNEMP_RATE should use.
+- Action: split NaN from 0 from out-of-range. Add a ca_missing flag and print chk and the name comparison. Only recover missing areas by point-in-polygon if you have the boundary polygons. The lookup has just 2 columns [NB], so it isn't enough. Check the polygon method against rows that already have an area before trusting it.
+- Validate: check E. Everything else needs [DATA]/[DOC].
+I6. Weather alignment by flooring (§5, c14)
+- Evidence [CODE]: every FM-15 and FM-16 report in an hour is floored to that hour, then temperature is averaged and precipitation is maxed. My prior knowledge is that ASOS routine reports are often stamped near :51. If so, a crime at hh:05 is matched to an observation about 46 minutes after it. This is unverified.
+- Action: use merge_asof(direction="backward", tolerance=...) on the observation timestamp, so only reports at or before the crime are used. Pick the tolerance from the observed spacing of reports.
+- Validate: checks F and J. This needs [DATA].
+I7. DST handling (§5)
+- Evidence: the July coldest hour of 4 and warmest hour of 14 are consistent with LST [NB]. That is a coarse check on one month. ambiguous=True treats every repeated November hour as CDT, and nonexistent="shift_forward" moves spring-forward gap times. Row counts affected and the ex examples were never printed. That crime times are wall-clock Chicago time is an assumption needing [DOC].
+- Action: flag rows in the ambiguous or nonexistent windows. The effect is likely tiny, but it shouldn't be silent.
+- Validate: check G. This needs [DATA].
+I8. Weather units and quality flags (§5, c14)
+- Evidence [CODE]: 
+  - The s suffix is stripped, so suspect values become indistinguishable from good ones.
+  - T becomes 0.0.
+  - The units are asserted only in a comment.
+  - Missing precipitation may mean "none" rather than "unknown". I haven't confirmed how LCD records that.
+- Action: parse flags into separate columns (*_suspect, precip_trace). Rename columns to match the verified units. Decide how to treat suspect values after counting them.
+- Validate: check H, plus a cross-check against the daily summary rows if those are in the file [DATA/DOC].
+I9. Weather coverage and how the match rate is measured (§6)
+- Evidence: 7,089 rows lack temperature (99.5619%), made up of 1,074 after the last NOAA hour and 6,015 "in hours with no reading" [NB, and 1,074 + 6,015 = 7,089]. But the code counts temp_c.notna(). That conflates "no matching hour" with "matched hour but temperature null", so the 6,015 is only a residual. The tail gap falls at the end of the time range.
+- Action: use indicator=True or isin to measure key matches separately from null values. Refresh the weather download if it ends before the crime export does.
+- Validate: checks A and I.
+I10. Coordinates (§6)
+- Evidence: the maximum distance is 679.18 km to the own-district station and 661.70 km to the nearest station. Two rows sit at identical coordinates (36.619446, −91.686566) with Chicago Congress Pkwy blocks, which is clearly wrong [NB]. 25,878 rows (1.60%) have no distance [DER]. This includes the roughly 2,265 no-station rows plus rows with missing coordinates. The comment says this is "handled in section D", which isn't in the notebook. Own-station and nearest-station differ for 25.1% of rows, which is expected because district boundaries aren't Voronoi cells.
+- Action: apply a Chicago bounding-box validity test (the padded box I suggest is my assumption). Set out-of-box coordinates to NaN before computing distances, and keep a flag.
+- Validate: check K, plus a confirmation of the box against a boundary file [DATA/DOC].
+I11. Category label drift (§8, c22–c23)
+- Evidence: IUCR → Primary Type has 77 violating rows, and IUCR → Description has 6,929. Examples are old and new spellings such as "CRIM SEXUAL ASSAULT" versus "CRIMINAL SEXUAL ASSAULT" [NB]. c23 shows the old labels only from 2020-01-02 to 2020-02-09. Ward boundaries may have changed in 2023 (prior knowledge, unverified), and Beat → Ward is far from functional [NB].
+- Action: use IUCR as the canonical key and map Primary Type and Description to the most recent label per IUCR. Check Ward by year before using it.
+- Validate: check L.
+I12. Caveats on the FD table
+- Evidence: 
+  - hour_lst → temp_c is exact by construction because of groupby.
+  - Date → Year, ID → * and (Lat, Lon) → Location are trivial or already shown redundant by §7 [NB].
+  - The "approx" label uses a row-fraction threshold. Beat → District is labelled approx, yet 69 of 276 beats have at least one inconsistent row [NB].
+- Action: report group counts alongside the row-based verdict, and don't present the tautological FDs as findings.
+python
+```python
+# A. rows, key uniqueness, match rates by key (not by value nulls)
+assert crimes["ID"].is_unique
+assert census_keep["Community Area"].is_unique and st["District"].is_unique and hourly["hour_lst"].is_unique
+assert len(m) == N_CRIMES
+keys = crimes[["ID","District","Community Area","hour_lst"]]
+for name, right, k in [("census",census_keep,"Community Area"),("station",st,"District"),("weather",hourly,"hour_lst")]:
+    r = keys.merge(right[[k]].drop_duplicates(), on=k, how="left", indicator=True)
+    assert len(r) == len(keys); print(name, r["_merge"].value_counts().to_dict())
+print(pd.crosstab(m["hour_lst"].isin(hourly["hour_lst"]), m["temp_c"].notna()))
+
+# B. key formats
+print(crimes["District"].dtype, st["District"].dtype, crimes["Community Area"].dtype, census_keep["Community Area"].dtype)
+print(crimes[["Arrest","Domestic","Date"]].isna().sum())
+
+# C. duplicate case numbers
+d = crimes[crimes["Case Number"].duplicated(keep=False)]
+print(len(d), d["Case Number"].nunique(), same_except_id.sum())
+print(d.sort_values("Case Number").head(10)[["ID","Case Number","Date","IUCR","Block","Arrest"]])
+
+# D. unmatched districts
+print(crimes.loc[~crimes["District"].isin(st["District"]), "District"].value_counts())
+
+# E. community area: NaN vs 0 vs out-of-range; names
+raw = pd.to_numeric(pd.read_csv(CRIMES, usecols=["Community Area"], dtype=str)["Community Area"])
+print(raw.isna().sum(), (raw==0).sum(), (raw.notna() & ~raw.between(1,77)).sum())
+print(chk["_merge"].value_counts()); print(census["IN_LBFRC"].eq(0).sum(), np.isinf(census["UNEMP_RATE"]).sum())
+
+# F. weather timestamps and report spacing
+w2 = weather[weather["REPORT_TYPE"].str.strip().isin(["FM-15","FM-16"])]
+print(pd.to_datetime(w2["DATE"]).dt.minute.value_counts().head(10))
+print(hw.groupby("hour_lst").size().value_counts())
+print(weather.duplicated(["STATION","DATE","REPORT_TYPE"]).sum(), weather["STATION"].unique())
+
+# G. DST
+tz = "America/Chicago"
+print(crimes["Date"].dt.tz_localize(tz, ambiguous="NaT", nonexistent="shift_forward").isna().sum(),
+      crimes["Date"].dt.tz_localize(tz, ambiguous=True, nonexistent="NaT").isna().sum())
+off = (crimes["Date"].dt.floor("h") - crimes["hour_lst"]).dt.total_seconds()/3600
+print(pd.crosstab(crimes["Date"].dt.month, off))   # expect 0 in winter, 1 in summer
+print((crimes["Date"] == crimes["Date"].dt.normalize()).mean())  # share of exact-midnight times
+
+# H. units, flags
+col = weather["HourlyDryBulbTemperature"].astype(str)
+print(col.str.replace(r"[0-9.\-]", "", regex=True).value_counts())
+print(pd.to_numeric(col.str.rstrip("s"), errors="coerce").describe())
+
+# I. weather coverage over time
+full = pd.date_range(hourly["hour_lst"].min(), hourly["hour_lst"].max(), freq="h")
+print(len(full), len(hourly), len(full.difference(hourly["hour_lst"])))
+print(m[m["temp_c"].isna()].groupby(m["hour_lst"].dt.to_period("M")).size())
+
+# J. alignment effect (see §5)
+# K. coordinates and distances
+ok = crimes["Latitude"].between(41.6,42.05) & crimes["Longitude"].between(-87.95,-87.5)
+print(crimes["Latitude"].isna().sum(), (crimes["Latitude"].notna() & ~ok).sum())
+assert (m["dist_nearest_station_km"] <= m["dist_own_station_km"] + 1e-9).dropna().all()
+print(st[["Station Lat","Station Lon"]].drop_duplicates().shape)
+
+# L. label drift
+print(crimes.groupby("IUCR")[["Primary Type","Description"]].nunique().query("`Primary Type`>1 or Description>1"))
+print(pd.crosstab(crimes["Year"], crimes["Ward"].isna()))
+```
+1. Freeze the baseline. Keep crimes_integrated.csv as v0. Build v1 from the same ID set and order, and write a change log.
+2. Apply changes one at a time. Use toggles (flags only, then the as-of weather join, then coordinate cleaning, then label canonicalization), so each effect can be isolated.
+3. Structural diff. 
+   python
+   ```python
+   a, b = v0.set_index("ID"), v1.set_index("ID")
+   assert a.index.equals(b.index)
+   for c in set(a.columns) & set(b.columns):
+       print(c, (~((a[c] == b[c]) | (a[c].isna() & b[c].isna()))).mean())
+   ```
+   Compare match and missing rates before and after, broken down by year, Primary Type and Arrest.
+4. Weather change. Compare the v0 and v1 temp_c as a distribution of differences, split by hour of day and season. Report the share of rows whose hour assignment changes.
+5. Downstream effect. 
+   - Use identical splits for v0 and v1: a time-ordered split, grouped by Case Number.
+   - Use the same model, hyperparameters and seeds.
+   - Report PR-AUC, ROC-AUC, Brier score and the base arrest rate, with paired bootstrap intervals resampled by case or week.
+   - For each source, ablate its feature group: all, without census, without stations, without weather, none.
+   I haven't run any models, so I'm not giving numbers.
+- Updated On is kept in the output [NB]. It is the record's last-update time, and an arrest being recorded could plausibly change it. This is the strongest suspect, so drop it from features. To test it, compare model performance with and without it.
+- ID and Case Number are identifiers that correlate with entry time. Don't use them as features.
+- Weather as of the observation, not the crime (I6). Reports after the incident can enter the feature. The as-of join fixes this. Whether weather as of the incident time is available at report time depends on the report timing, which this data doesn't contain.
+- Census vintage. A 2026 snapshot is used for crimes from 2020. For a time-ordered split, the snapshot postdates the training years, so it is look-ahead in a strict sense. [DOC] is needed on which ACS years it covers.
+- Label maturity. The export is dated 2026-11-05, and the latest records have Updated On of 11/04/2026 [NB]. If arrests are recorded after the incident, recent crimes will have lower observed arrest rates for administrative reasons. Check arrest rate by month and exclude the most recent window from evaluation if it shows a drop.
+- Offence classification (IUCR, Primary Type, Description). If these can be revised after investigation, they may reflect post-report information. For example, a description like "THEFT / RECOVERY - AUTOMOBILE" [NB, c26] suggests recovery-related wording. Whether classifications are initial or current needs [DOC].
+- Arrest-defined offences. Some offences, such as narcotics possession, are recorded because of an arrest, so Arrest is nearly determined by the category. This is a task-framing issue as well as a leakage one. Check the arrest rate by Primary Type [DATA].
+Safe features are the geography, time and census attributes, the station distances, and Domestic. Distances use block-level coordinates (prior knowledge), so they are approximate rather than leaky.
+
+FOLLOW-UP EXCHANGES
+FOLLOW-UP 1 PROMPT
+Before I run your proposed checks, review your previous answer for errors and unsupported claims.
+
+Please:
+1. Correct any code that mishandles missing values, especially distance comparisons.
+2. Separate checks I can run immediately from changes requiring source documentation or additional data.
+3. Use binary F1, with Arrest = 1 as the positive class, as the main metric for downstream comparisons.
+4. Reconsider any claim that a feature is safe from leakage. Explain what must be verified about its availability at prediction time.
+5. Identify recommendations that belong in cleaning, transformation, or modeling rather than integration.
+6. Provide a short, prioritized list of integration checks, with executable code formatted in separate Python code blocks. State which notebook variables each block requires.
+
+Do not invent results. Clearly identify any corrections to your previous answer.
+
+FOLLOW-UP 1 RESPONSE
+I re-read my previous answer against the notebook. I have not run anything. The tags are the same as before:
+- [NB]: printed in a saved output. This is not verified against the current code (see C9).
+- [DER]: my arithmetic on printed numbers.
+- [CODE]: read from the source, not executed.
+- [DATA]: needs the files.
+- [DOC]: needs source documentation.
+Code (your item 1)
+- C1. Distance assertion. 
+  - (d_near <= d_own + 1e-9).dropna().all() was wrong. Comparisons with NaN return False, not NaN, so .dropna() removed nothing. The assertion would fail on every row with a missing distance, which is 25,878 rows [DER].
+  - Check 3 below masks to rows where both distances exist.
+- C2. Key matching. My match check merged on keys containing NA, so "key missing" and "key absent from the right table" were mixed. My out-of-range count for Community Area also double-counted zeros. Check 2 fixes both.
+- C3. Diff snippet. In my comparison section, == on nullable columns (Int64, boolean) returns <NA>, and .mean() skips it. NA→value changes would go uncounted. The corrected block is in section 5.
+- C4. Check J. It was a comment with no code. A prototype is in section 5.
+- C5. New latent bug in c17. has tests only Latitude [CODE]. A row with latitude but no longitude gets an inf distance (not NaN) and argmin returns 0, so nearest_station_district would be arbitrary. The saved output cannot rule this out, because describe() only covers rows where the own-station distance exists. Check 3 tests for it.
+Claims
+- C6. Label dates (I11). I wrote that old labels span 2020-01-02 to 2020-02-09. c23 actually shows old labels from 2020-01-01 (0265, 0281) to 2020-02-21 22:09 (0281) [NB]. New labels also start on 2020-01-01 or 2020-01-20, so the two spellings coexist. The labels are not a clean function of event date, and the cause is unverified.
+- C7. Unexplained label groups. c23 covers only 3 of the 7 IUCR → Primary Type violating groups. Its old-label rows total 2+7+56 = 65, against 77 violating rows. That leaves about 12 rows in 4 groups unexamined [DER].
+- C8. Census values (I5). "Other areas are whole numbers" was an overgeneralization. Only TOT_POP is whole for the two other sample areas, and MEDINC is fractional for all three [NB]. "Allocated or interpolated" is speculation until the CMAP documentation says otherwise [DOC].
+- C9. Overstated evidence. 
+  - FM-16 was not "confirmed". Only FM-15 is evidenced by an output (c13), and REPORT_TYPE counts were never printed.
+  - Several [NB] tags were really inferences from printed lists or percentages: districts 31 and 61 having no station, the ≈2,265 unmatched stations (±1 from rounding), and the 25,878 missing distances.
+  - Given I1 (null and duplicated execution counts), all [NB] means is "present in the saved output."
+- C10. Weak statements. 
+  - "25.1% differing is expected because districts aren't Voronoi cells" is plausible but unsupported.
+  - The "RECOVERY" wording in a description is weak evidence of post-report information.
+  - "Likely data entry errors" for Beat/District conflicts is the notebook's inference, not mine to endorse.
+- C11. "Safe features" list: retracted. It contradicted my own census-vintage warning and rested on unstated assumptions. See section 4.
+- C12. Weather look-ahead. I overstated this as leakage. It is mainly an alignment error. It becomes an availability problem only if the observation is later than the report time, which this data cannot show.
+- C13. Misplaced advice. Splitting by Case Number is a modeling decision, not an integration one. See section 5.
+- Positive class. Use Arrest = 1, and confirm first that the label has no NaN (check 1). Report binary F1 with precision and recall, since F1 hides the trade-off between them.
+- Threshold. F1 depends on the threshold, and integration changes can shift score calibration. For each variant, choose the threshold on a validation split only, using one identical procedure, then score the test set once. F1 at 0.5 is a sensitivity check only.
+- Reference baseline. Predicting everything positive gives F1 = 2p/(1+p), where p is the test arrest rate. I have not computed it.
+- Identical rows. Compare variants on the same IDs. If a variant drops rows, report F1 on the intersection and on each variant's own rows.
+- Isolating effects. Apply integration changes one at a time. Keep the model, hyperparameters, seeds and splits fixed, and ablate by source: no census, no stations, no weather.
+- Uncertainty. Use a paired cluster bootstrap of ΔF1 (variant minus baseline), clustering by week, with the validation threshold held fixed.
+- Windows. Do not compare F1 across different time windows. Prevalence changes it.
+- Secondary diagnostics. PR-AUC is useful, but F1 is the headline.
+Nothing here is verified safe. "Available at prediction time" first needs a definition of prediction time, which is the time the crime is reported. The notebook has no report-time column, and what Date means is unverified [DOC].
+Check 1. Row preservation, key uniqueness, dtypes, label NaN.
+ Needs: crimes, m, census_keep, st, hourly, N_CRIMES. If you deduplicate crimes later, update N_CRIMES.
+python
+```python
+assert len(m) == len(crimes) == N_CRIMES, (len(m), len(crimes), N_CRIMES)
+assert crimes["ID"].is_unique
+for name, df, k in [("census_keep", census_keep, "Community Area"),
+                    ("st", st, "District"),
+                    ("hourly", hourly, "hour_lst")]:
+    assert df[k].notna().all() and df[k].is_unique, f"{name}: key missing or duplicated"
+print("key dtypes:", crimes["District"].dtype, st["District"].dtype, "|",
+      crimes["Community Area"].dtype, census_keep["Community Area"].dtype, "|",
+      crimes["hour_lst"].dtype, hourly["hour_lst"].dtype)
+print(crimes[["ID", "Case Number", "Date", "Arrest", "Domestic", "District"]].isna().sum())
+print(crimes["Arrest"].value_counts(dropna=False))
+```
+Check 2. Match accounting by key (not by value).
+ Needs: crimes, m, census_keep, st, hourly. The last two lines also need the CRIMES path and the file.
+python
+```python
+def key_status(left_key, right_keys):
+    status = np.where(left_key.isna(), "left key missing",
+                      np.where(left_key.isin(right_keys), "matched", "absent from right"))
+    return pd.Series(status).value_counts()
+
+for key, right in [("District", st["District"]),
+                   ("Community Area", census_keep["Community Area"]),
+                   ("hour_lst", hourly["hour_lst"])]:
+    print(key); print(key_status(crimes[key], right), "\n")
+print(crimes.loc[~crimes["District"].isin(st["District"]), "District"].value_counts())
+print(pd.crosstab(crimes["hour_lst"].isin(hourly["hour_lst"]), m["temp_c"].notna(),
+                  rownames=["hour in hourly"], colnames=["temp_c present"]))
+raw_ca = pd.to_numeric(pd.read_csv(CRIMES, usecols=["Community Area"], dtype=str)["Community Area"], errors="coerce")
+print({"NA": int(raw_ca.isna().sum()), "zero": int((raw_ca == 0).sum()),
+       "other out of range": int((raw_ca.notna() & (raw_ca != 0) & ~raw_ca.between(1, 77)).sum())})
+```
+Check 3. Coordinates and distances, NaN-safe (replaces my check K).
+ Needs: crimes, m, st. The bounding box is my assumption.
+python
+```python
+lat_na, lon_na = crimes["Latitude"].isna(), crimes["Longitude"].isna()
+print(pd.crosstab(lat_na, lon_na, rownames=["lat missing"], colnames=["lon missing"]))
+box = crimes["Latitude"].between(41.6, 42.05) & crimes["Longitude"].between(-87.95, -87.5)
+print("coords present but outside assumed box:", int((~lat_na & ~lon_na & ~box).sum()))
+print(crimes.loc[~lat_na & ~lon_na & ~box, ["ID", "Block", "Latitude", "Longitude"]].head())
+
+d_own, d_near = m["dist_own_station_km"], m["dist_nearest_station_km"]
+both = d_own.notna() & d_near.notna()
+print("inf distances (own, nearest):", int(np.isinf(d_own).sum()), int(np.isinf(d_near).sum()))
+print("rows compared:", int(both.sum()), "| nearest > own (must be 0):", int((both & (d_near > d_own + 1e-9)).sum()))
+print("own NaN but nearest present:", int((d_own.isna() & d_near.notna()).sum()),
+      "| nearest present with incomplete coordinates:", int((d_near.notna() & (lat_na | lon_na)).sum()))
+print(st[["Station Lat", "Station Lon"]].describe().loc[["min", "max"]])
+print(pd.crosstab(crimes["Community Area"].isna(), lat_na,
+                  rownames=["community area missing"], colnames=["lat missing"]))
+```
+Check 4. Weather coverage, report spacing, flags and units.
+ Needs: weather, hw, hourly, crimes.
+python
+```python
+print(weather["REPORT_TYPE"].str.strip().value_counts().head(10))
+print("duplicates (STATION, DATE, REPORT_TYPE):", weather.duplicated(["STATION", "DATE", "REPORT_TYPE"]).sum(),
+      "| stations:", weather["STATION"].unique())
+print("observation minute:\n", pd.to_datetime(hw["DATE"]).dt.minute.value_counts().head(8))
+print("reports per hour:\n", hw.groupby("hour_lst").size().value_counts().sort_index())
+span = pd.date_range(hourly["hour_lst"].min(), hourly["hour_lst"].max(), freq="h")
+print("hours in span:", len(span), "| absent from hourly:", len(span.difference(hourly["hour_lst"])),
+      "| present but temp_c NaN:", int(hourly["temp_c"].isna().sum()))
+print("weather:", hourly["hour_lst"].min(), "->", hourly["hour_lst"].max(),
+      "| crimes:", crimes["hour_lst"].min(), "->", crimes["hour_lst"].max())
+print("crimes after last weather hour:", int((crimes["hour_lst"] > hourly["hour_lst"].max()).sum()),
+      "| before first:", int((crimes["hour_lst"] < hourly["hour_lst"].min()).sum()))
+for c in ["HourlyDryBulbTemperature", "HourlyPrecipitation"]:
+    print(c, weather[c].astype(str).str.replace(r"[0-9.\-]", "", regex=True).value_counts().head(6).to_dict())
+print(hw[["temp_c", "precip_mm"]].quantile([0, .01, .5, .99, 1]))   # sanity-check units against plausible Chicago values
+```
+Check 5. Timestamps, DST and midnight placeholders.
+ Needs: crimes (with Date, hour_lst).
+python
+```python
+tz = "America/Chicago"
+print("ambiguous times:", int(crimes["Date"].dt.tz_localize(tz, ambiguous="NaT", nonexistent="shift_forward").isna().sum()),
+      "| nonexistent times:", int(crimes["Date"].dt.tz_localize(tz, ambiguous=True, nonexistent="NaT").isna().sum()))
+offset_h = (crimes["Date"].dt.floor("h") - crimes["hour_lst"]).dt.total_seconds() / 3600
+print(pd.crosstab(crimes["Date"].dt.month, offset_h))   # expect only 0 (winter) and 1 (summer); March and November mix
+print("exact-midnight share:", round(crimes["Date"].eq(crimes["Date"].dt.normalize()).mean(), 4))
+print(crimes["Date"].dt.hour.value_counts(normalize=True).sort_index().round(4).to_dict())
+```
+Check 6. Duplicate case numbers and label conflicts within a case.
+ Needs: crimes.
+python
+```python
+cn = crimes["Case Number"]
+dup = crimes[cn.duplicated(keep=False) & cn.notna()]
+print("Case Number missing:", int(cn.isna().sum()), "| rows in shared cases:", len(dup),
+      "| cases:", dup["Case Number"].nunique(),
+      "| surplus rows:", len(crimes) - int(cn.isna().sum()) - cn.nunique())   # notebook output implies 210 surplus rows, 184 cases
+other = [c for c in crimes.columns if c != "ID"]
+print("rows identical except ID:", int(dup.duplicated(subset=other, keep=False).sum()))
+per_case = dup.groupby("Case Number").agg(rows=("ID", "size"), iucr=("IUCR", "nunique"),
+                                          arrest=("Arrest", "nunique"), dates=("Date", "nunique"))
+print(per_case.describe().loc[["count", "mean", "max"]])
+print("cases with conflicting Arrest values:", int((per_case["arrest"] > 1).sum()))
+```
+Check 7. Label-timing diagnostics (indicative only, not proof).
+ Needs: crimes.
+python
+```python
+y = crimes["Arrest"].astype(float)   # True/False/NaN -> 1.0/0.0/NaN
+upd = pd.to_datetime(crimes["Updated On"], format="%m/%d/%Y %I:%M:%S %p")
+print(upd.value_counts().head(5))                          # a few dominant stamps suggest batch refreshes
+print((upd - crimes["Date"]).dt.days.describe())
+print(y.groupby(crimes["Date"].dt.to_period("M")).agg(["mean", "size"]).tail(18))   # does the recent arrest rate fall?
+print(y.groupby(crimes["Primary Type"]).agg(["mean", "size"]).sort_values("mean").tail(8))
+```
+NaN-safe diff of the original (v0) and revised (v1) integrations.
+ Needs: v0, v1, which are not in the notebook and must each have an ID column.
+python
+```python
+a, b = v0.set_index("ID"), v1.set_index("ID")
+assert a.index.equals(b.index)
+for c in sorted(set(a.columns) & set(b.columns)):
+    same = a[c].eq(b[c]).fillna(False).astype(bool) | (a[c].isna() & b[c].isna())
+    print(f"{c:28s} changed: {(~same).mean():.4%}")
+```
+Prototype of the as-of weather join (check J).
+ Needs: crimes, hw, m. It does not modify them. The 2-hour tolerance is a placeholder; set it from the report spacing in check 4.
+python
+```python
+t_lst = (crimes["Date"].dt.tz_localize("America/Chicago", ambiguous=True, nonexistent="shift_forward")
+         .dt.tz_convert("Etc/GMT+6").dt.tz_localize(None).astype("datetime64[ns]"))
+obs = (hw.assign(obs_time=pd.to_datetime(hw["DATE"]).astype("datetime64[ns]"))
+         .dropna(subset=["temp_c"]).sort_values("obs_time")[["obs_time", "temp_c"]])
+left = pd.DataFrame({"ID": crimes["ID"], "t_lst": t_lst}).sort_values("t_lst")
+asof = pd.merge_asof(left, obs, left_on="t_lst", right_on="obs_time",
+                     direction="backward", tolerance=pd.Timedelta("2h"))
+cmp = (asof.set_index("ID")[["temp_c"]].rename(columns={"temp_c": "temp_asof"})
+       .join(m.set_index("ID")["temp_c"].rename("temp_v0")))
+print("v0 NaN -> asof value:", int((cmp.temp_v0.isna() & cmp.temp_asof.notna()).sum()),
+      "| v0 value -> asof NaN:", int((cmp.temp_v0.notna() & cmp.temp_asof.isna()).sum()))
+print((cmp.temp_asof - cmp.temp_v0).describe())
+```
+F1 with a validation-chosen threshold, for one model variant.
+ Needs (not in the notebook): y_val, y_test (0/1 arrays) and p_val, p_test (predicted P(Arrest=1)).
+python
+```python
+from sklearn.metrics import f1_score, precision_score, recall_score
+grid = np.unique(np.quantile(p_val, np.linspace(0.01, 0.99, 99)))
+f1_val = [f1_score(y_val, (p_val >= t).astype(int), pos_label=1, zero_division=0) for t in grid]
+t_star = grid[int(np.argmax(f1_val))]              # chosen on validation only
+yhat = (p_test >= t_star).astype(int)
+print(dict(threshold=t_star,
+           F1=f1_score(y_test, yhat, pos_label=1, zero_division=0),
+           precision=precision_score(y_test, yhat, pos_label=1, zero_division=0),
+           recall=recall_score(y_test, yhat, pos_label=1, zero_division=0)))
+```
+I have no results from any of these checks, so none of the expected values above are findings.
+
+MY VALIDATION
+Validation is pending. I will compare each claim with the current notebook and run checks on the source files. I will verify weather timing, units and quality flags against the exact source documentation.
+
+Before running the suggested checks, I need to correct check K: comparing NaN distances with <= produces False, so dropping nulls after the comparison does not remove those rows. I will restrict the comparison to rows where both distances are present.
+
+The downstream comparison list omits the required main metric, F1. I will retain binary F1 with arrest as the positive class for all required comparisons. Other metrics can supplement F1.
+
+The final statement that geography, time, census, distances and Domestic are safe is too broad. Their availability depends on the prediction cutoff, source vintages and possible revisions. I will assess those conditions before accepting the claim.
+
+The proposed label mapping to the most recent description per IUCR needs validation. I will not overwrite historical labels automatically or treat every description difference as a naming change. The recommendation to add missingness flags or clean coordinates overlaps the preparation stage, so I will coordinate those changes with the relevant teammates.
+
+MY DECISION AND REASON
+I will prioritize the issues both models identified: reproducible execution, validated many-to-one joins, key matches separated from missing payloads, timestamp and weather-unit verification, and valid coordinate pairs. Claude reconsidered its earlier weather-unit claim after reading the notebook, but the units still require independent verification. I have not applied changes from this review yet.
+
+MEASURED EFFECT
+Pending. I have not rerun integration or measured the effects of these recommendations yet.
+
+FOLLOW-UP VALIDATION STATUS
+I have saved the revised answer. Claude corrected its missing-value comparison, withdrew the blanket safe-feature claim, corrected several evidence descriptions and added binary F1. I still need to validate and run the proposed checks.
+
+Check 3 masks nonmissing distances but can still include infinite values. I will use finite-pair checks when validating the distance calculations. Check 5 can count pre-existing missing dates as DST cases, so I will restrict counts to originally nonmissing timestamps. A plausible temperature range can support a sanity check but cannot independently establish the source units.
+
+The as-of weather example is a prototype with an unverified tolerance and timestamp interpretation. I will not treat it as a verified replacement join. The threshold grid is illustrative and does not exhaust all possible decision thresholds. Modeling choices will be coordinated with the modeling teammate. No integration corrections or model comparisons have been run from this response yet.
+
+
+VALIDATION UPDATE — 2026-11-29
+I completed the initial executable checks in integration_validation.ipynb. Earlier pending statements describe the status before this run. I saved the output and detailed findings under results/integration/.
+
+The ID, label-preservation, many-to-one join and finite-distance checks passed. I verified 232,303 crime records with a matching weather hour but missing precipitation, in addition to 7,089 absent weather keys. I counted 293 ambiguous and 4 nonexistent local times under the notebook's time interpretation. I inspected four repeated weather-key pairs and found a temperature disagreement in one pair, so automatic key-based deduplication needs a justified selection rule.
+
+NOAA's LCDv2 documentation specifies Celsius and millimetres for bulk station-year CSVs, consistent with our filename and station identifier. I retain the existing metric interpretation, with download provenance still to be documented. Exact CSV timestamp semantics and crime Date semantics remain pending. I have not changed integration values or measured model effects from these checks.
+
+Documentation: https://www.ncei.noaa.gov/oa/local-climatological-data/v2/doc/lcdv2_DOCUMENTATION.pdf
+
+WEATHER SOURCE CHECK UPDATE
+I checked the NOAA documentation and ran a raw-METAR clock audit. The documented precipitation rules support preserving blanks as missing; T-to-zero is an approximation. Of 61,844 parseable hourly report remarks, 68 disagree with fixed UTC-minus-6 clock alignment. Repeated CSV keys contain different raw UTC times, so I have not accepted automatic deduplication. I documented the evidence, limits and decision in results/integration/weather_documentation_check.txt. I retain the existing integration as a reference while recommending a separately evaluated timing correction. No F1 change has been measured.
+
+CROSSWALK AND CRIME-TIME UPDATE
+I validated all 77 CMAP codes against the community-area lookup with a one-to-one outer merge. All normalized names matched. The City describes Date as incident occurrence time, sometimes estimated; this does not establish report-received time or a per-row offset. I documented my final comparison, integration decisions and handoff in results/integration/task1_comparison_and_handoff.txt.

@@ -1,0 +1,165 @@
+Experiment: Integration review
+Platform: chatgpt
+Selected model and version: GPT-6.2 Sol
+Date recorded: 2026-11-29
+Date of exchange: 2026-11-29
+Settings and tools enabled: Light thinking, based on my recorded model selection; confirm this setting was unchanged for this exchange. Tool use not yet checked.
+Files or data supplied: data_integration.ipynb; no CSV files supplied.
+
+PROMPT
+I am completing the data integration stage of a COMP333 project. Our task is binary classification to predict whether a reported Chicago crime leads to an arrest. The target column is `Arrest`.
+
+We combine four sources:
+- Chicago Crimes—2001 to Present, filtered to 2020 onward.
+- CMAP Community Data Snapshots, linked by community area.
+- City of Chicago Police Stations, linked by police district.
+- NOAA Local Climatological Data from Chicago O’Hare, linked by date and hour.
+
+I have attached our existing integration notebook. Review its code and saved outputs. The large CSV files are not attached, so distinguish findings supported by the notebook from checks that require the underlying data.
+
+Please:
+1. Explain the integration process, including what each output row represents, the join keys, join types, and derived fields.
+2. Identify possible problems involving key formats, duplicate keys, missing matches, row multiplication, timestamps and daylight saving time, weather units and quality flags, and geographic coordinates.
+3. Give concise pandas checks to validate the joins, row counts, key uniqueness, matching rates, and derived fields.
+4. Recommend corrections where justified. Explain the evidence and how to validate each correction. Identify anything requiring source documentation or the underlying data.
+5. Explain how to compare the original integration with your proposed changes and measure their effects.
+6. Identify any integration choices that could introduce information unavailable when a crime is reported.
+
+Focus on integration. Do not invent execution results or model scores. For each issue, identify the relevant notebook section, the evidence, the proposed action, and the validation needed.
+
+RESPONSE
+The notebook integrates the four sources with three left joins and saves crimes_integrated.csv. Its saved output has 1,618,004 rows and 32 columns, the same row count as the loaded crime extract. Section 8 also reports 1,618,004 distinct ID groups in its complete-case functional dependency checks. Together, these support the intended grain of one row per Chicago crime record (ID) in the saved run. Case Number repeats, so it should stay a case identifier rather than serve as the row key.
+
+I reviewed the attached notebook’s code and saved outputs. The checks below are proposed checks for the CSVs. The saved outputs establish what the notebook displayed, and a clean rerun is needed to verify that the current cells reproduce every diagnostic.
+1. What the notebook does
+Notebook section	Integration step	Key and derived fields
+§§1–2 · Load and prepare crimes	Creates a Year >= 2020 extract if the cached CSV is absent. Parses Date, maps text Arrest and Domestic to booleans, and converts coordinates to numbers.	ID identifies the base record. The cell creates duplicate diagnostics for rows identical except for ID and for repeated Case Number, but applies no deduplication.
+§§4, 6 · CMAP	Uses the community-area lookup in a separate outer-join diagnostic. The actual integration is a left join to selected CMAP fields.	Crime Community Area → CMAP GEOID, renamed Community Area. Crime codes outside 1–77 become missing. Adds community name, population, median income, per-capita income, and UNEMP_RATE = UNEMP / IN_LBFRC.
+§§3, 6 · Police stations	Removes the Headquarters row and casts district codes to integers. Left joins the listed station for the recorded district.	Crime District → station DISTRICT. Adds station name and address, and uses station coordinates to derive straight-line distance to the district’s station, distance to the nearest listed station, and that nearest station’s district.
+§§5–6 · NOAA	Pools FM-15 and FM-16 reports by floored hour. Averages cleaned temperature and takes the maximum cleaned precipitation in each hour. Left joins the resulting hourly table.	Crime Date → Chicago local time → fixed UTC−6 → floored hour_lst, joined to floored NOAA DATE. Adds temp_c and precip_mm. The hourly intermediate also has n_reports, which is omitted from the merge.
+§§7–9 · Validate and export	Prints redundancy and functional dependency checks, then writes the integrated CSV.	Drops Location, projected X Coordinate and Y Coordinate, and station latitude and longitude. Retains crime coordinates, derived distances, Updated On, and the Arrest target.
+
+
+2. Findings and corrections
+Section and issue	Evidence in the notebook	Proposed action and validation
+§§1–2 · Cached extract and label parsing	The year filter runs only when the cached extract is absent. Boolean mapping recognizes exactly true and false. same_except_id and multi are assigned without a saved count.	Validate Year >= 2020 every time the cache is loaded and record its source export. Inspect raw label tokens before trimming and case-normalizing them. Count invalid or missing labels explicitly. Check missing and duplicate IDs. Review rows identical except for ID separately before deciding whether they represent duplicate records.
+§§3–4, 8 · Key formats and uniqueness	District integer casts reconcile padding such as 004 and 4, but can fail on nulls or unexpected text. The saved station listing contains no 31 or 61, both present on the crime side. The saved §3 output includes debug lines absent from the current cell. In §4, chk and norm() are defined, but there is no saved crosswalk result or applied name comparison. §8’s dependency checks drop nulls and can pass for identical duplicate lookup rows.	Use the same nullable integer representation on both sides after auditing malformed, fractional, and out-of-range codes. Check CMAP GEOID against the lookup with a validated one-to-one outer join and inspect normalized name disagreements. Check each lookup’s actual key uniqueness and null count. Verify what districts 31 and 61 represent before assigning a station. The saved beat-to-district exceptions also argue against automatically filling districts from Beat.
+§6 · Row multiplication and coverage	The three joins have no validate or merge indicators. The saved final row count equals the crime input count. The displayed rates use nonmissing MEDINC (99.8553%), Station Lat (99.8600%), and temp_c (99.5619%) as proxies for joins. The output labels all 2,341 missing median incomes as missing/zero area codes and all 6,015 missing temperatures outside the “after last hour” group as hours with no reading. Those categories are inferred from payload nulls.	Require validate="many_to_one" and record a separate merge indicator for each join. Report missing left keys, populated keys with no lookup match, and matched rows with missing values separately. For weather, split absent keys into before coverage, after coverage, and internal gaps. Count matched hours whose temperature or precipitation is missing after cleaning.
+§5 · Time zones and daylight saving	July’s saved minimum and maximum occur at 04:00 and 14:00 under the notebook’s LST interpretation. That is a plausibility check. The code assigns every ambiguous fall-back timestamp to its DST occurrence and shifts nonexistent spring-forward times forward. The export shows midnight on October 28 mapping to 23:00 on October 27, consistent with the implemented conversion.	Verify the NOAA extract’s time convention and the crime export’s timestamp semantics from their documentation. If NOAA uses fixed UTC−6 and crime times are Chicago wall time, the ordinary conversion is appropriate. Count ambiguous and nonexistent crime times before choosing a treatment. Where an offset cannot be recovered, flag unresolved rows and compare coverage under each plausible fall-back assignment. Test winter, summer, midnight rollover, and both DST transitions. Inspect the concentration of 00:00:00 times before interpreting them as precise event times.
+§5 · Weather units, quality flags, and aggregation	Comments assume Celsius and millimetres, remove s before numeric conversion, and map trace precipitation T to zero. The code then averages all usable temperature readings in a clock hour and uses the maximum precipitation reading. n_reports counts rows, including rows without a usable temperature.	Verify units, flag meanings, report types, and precipitation accumulation intervals for the exact LCD files. Keep raw tokens and separate trace, suspect, and invalid-value flags. If documentation confirms s marks suspect readings, compare excluding them with retaining them under a flag. Audit overlapping files, reports per hour, and valid measurements per variable. Pick the report-selection or aggregation rule after checking the observation timing and precipitation intervals.
+§§6–7 · Coordinates and distances	The saved output shows two crime IDs, 12852880 and 12848210, with the same coordinates and a nearest-station distance of about 662 km. The distance code checks only whether crime latitude exists. With a missing longitude or no valid station distances, the inf substitution can yield an infinite distance and assign the first station’s district. §7’s coordinate correlations do not establish geographic validity.	Require valid latitude and longitude pairs for crimes and stations. Check numeric bounds and flag locations outside a documented Chicago boundary or a justified tolerance. Keep the two crime rows and treat their distance features as missing if the coordinates fail validation. Assign a nearest district only when a finite distance exists. Test zero distance, invalid coordinate pairs, and nearest <= own where both distances exist.
+§§4, 7 · CMAP derived rate	UNEMP / IN_LBFRC has no denominator guard. The saved maximum discrepancy for EMP + UNEMP − IN_LBFRC is 137.	Check compatible populations and reference periods in the CMAP documentation. Compute the rate only for positive denominators and audit nonfinite values, values outside [0, 1], and areas with large discrepancies. The saved discrepancy alone does not establish which field needs correction.
+
+
+3. Pandas checks to run
+Use the notebook’s prepared crimes, census_keep, st, and hourly tables. Run key diagnostics before throwing away invalid source rows, so you can explain each exclusion.
+assert crimes["Year"].ge(2020).all()assert crimes["Year"].eq(crimes["Date"].dt.year).all()assert crimes["ID"].notna().all() and crimes["ID"].is_uniqueprint(crimes["Arrest"].value_counts(dropna=False))print("Rows in repeated cases:",      crimes["Case Number"].duplicated(keep=False).sum())audit = crimesfor tag, rhs, key in [    ("cmap", census_keep, "Community Area"),    ("station", st, "District"),    ("weather", hourly, "hour_lst"),]:    print(tag, "lookup null keys:", rhs[key].isna().sum(),          "rows with duplicate lookup keys:", rhs[key].duplicated(keep=False).sum())    # Pandas can match null keys to each other. Exclude null lookup keys.    rhs_valid = rhs.loc[rhs[key].notna()]    flag = f"match_{tag}"    audit = audit.merge(rhs_valid, on=key, how="left",                        validate="many_to_one", indicator=flag)    assert len(audit) == len(crimes) and audit["ID"].is_unique    assert audit["ID"].isin(crimes["ID"]).all()    missed = audit[flag].eq("left_only")    print(tag, "matched:", (~missed).mean(),          "missing crime key:", (missed & audit[key].isna()).sum(),          "unmatched populated key:", (missed & audit[key].notna()).sum())for tag, col in [    ("cmap", "MEDINC"), ("station", "Station Lat"), ("station", "Station Lon"),    ("weather", "temp_c"), ("weather", "precip_mm"),]:    print(tag, col, "matched with missing value:",          (audit[f"match_{tag}"].eq("both") & audit[col].isna()).sum())
+
+
+Recompute these checks after deriving distances on the audited join. Run the CMAP ratio check with the raw numerator and denominator still available.
+rate = census["UNEMP_RATE"]expected = census["UNEMP"].div(census["IN_LBFRC"].where(census["IN_LBFRC"].gt(0)))assert np.allclose(rate, expected, equal_nan=True)assert rate.dropna().between(0, 1).all()own = m["dist_own_station_km"]near = m["dist_nearest_station_km"]assert own.dropna().ge(0).all() and np.isfinite(own.dropna()).all()assert near.dropna().ge(0).all() and np.isfinite(near.dropna()).all()both = own.notna() & near.notna()assert near[both].le(own[both] + 1e-9).all()assert near.notna().eq(m["nearest_station_district"].notna()).all()
+
+
+For the weather audit, tabulate source tokens by REPORT_TYPE, file, and year before numeric conversion. Probe DST with tz_localize("America/Chicago", ambiguous="NaT", nonexistent="NaT") and count the nonmissing input times that become NaT. Compare match indicators and payload missingness by year, month, hour, and Arrest to see whether coverage gaps concentrate in particular subsets.
+4. Compare the original and revised integrations
+1. Freeze the inputs. Use the same crime export, cached extract or reproducible filter, CMAP release, station directory, and NOAA files. Reproduce the original output and save its diagnostics before applying changes.
+2. Apply corrections one at a time. Start with key auditing and merge indicators, then test timestamp handling, weather parsing and aggregation, and coordinate validation independently. Record each rule and its effect.
+3. Compare by ID. First check duplicates in each output, then use a one-to-one outer merge to count added and lost IDs and confirm that Arrest is identical for shared IDs. For each enrichment, report newly matched and newly unmatched IDs, newly missing and newly populated values, and how many shared IDs changed. For continuous fields, summarize absolute changes with the median, 95th percentile, and maximum. For weather, also compare the selected timestamps and time offsets.
+4. Inspect where changes occur. Break differences down by year, area, district, DST window, and Arrest. If an analysis drops rows with missing features, compare retained counts and arrest prevalence before and after that filter. A higher match rate is useful only when the new matches are supported by the source keys or timestamps.
+5. What may be unavailable at report time
+- Crime timestamps and revisions (§§2, 9). The notebook uses Date and retains Updated On. Confirm whether Date is the occurrence time and whether a separate report timestamp exists. Exclude Updated On from predictors unless it is demonstrably known at the prediction cutoff. Audit whether public-export fields such as offence classification or location can reflect later revisions. Keep Arrest as the label, and define the outcome window so recent incidents have enough follow-up time.
+- Same-hour weather (§5). A report at 10:05 can receive a weather observation taken at 10:53 because both timestamps floor to 10:00. If predicting at report time, use the latest observation available by that cutoff, with a maximum age, and check the measurement window for precipitation. If the source data provide only an occurrence timestamp, a report-time availability claim remains unverified.
+- CMAP and station vintages (§§1, 3–4, 6). The file named cmap_community_snapshots_2026.csv and the single station directory are applied across 2020 onward. Verify publication dates, indicator reference periods, and station effective dates. If historical releases are available, join to the version available by the prediction cutoff. Distances inherit the vintage of the station coordinates.
+- Repeated cases (§§2, 8). Multiple IDs can share a case number. Keep ID and Case Number for audit, and use case membership when checking that related records do not cross evaluation splits. This addresses information shared across rows from the same case.
+The highest-priority changes are to validate the three join cardinalities, separate lookup matches from missing measurements, and verify NOAA timing and units before using the weather features. The notebook supports the saved counts and examples above. Exact failure counts, corrected match rates, and the size of each change require the original CSVs.
+
+FOLLOW-UP EXCHANGES
+FOLLOW-UP 1 PROMPT
+Before I run your proposed checks, review your previous answer for errors and unsupported claims.
+
+Please:
+1. Correct any code that mishandles missing values, especially distance comparisons.
+2. Separate checks I can run immediately from changes requiring source documentation or additional data.
+3. Use binary F1, with Arrest = 1 as the positive class, as the main metric for downstream comparisons.
+4. Reconsider any claim that a feature is safe from leakage. Explain what must be verified about its availability at prediction time.
+5. Identify recommendations that belong in cleaning, transformation, or modeling rather than integration.
+6. Provide a short, prioritized list of integration checks, with executable code formatted in separate Python code blocks. State which notebook variables each block requires.
+
+Do not invent results. Clearly identify any corrections to your previous answer.
+
+FOLLOW-UP 1 RESPONSE
+The saved output supports one row per crime ID in the saved run. The first checks I’d run are an ID and label audit, a cardinality and coverage audit for all three joins, and a distance audit that distinguishes missing values from invalid ones. The code below is for your notebook environment. I haven’t run it against the source CSVs.
+Corrections to my previous review
+Previous claim or check	Correction
+The distance check compared rows where both distances were nonmissing.	inf is nonmissing, so that mask can include invalid distances. Check finiteness first and compare only finite pairs. Also test that the nearest distance and nearest district are both present or both missing, and that a valid own-station distance has a valid nearest distance. Use rtol=0 for a genuinely small absolute tolerance.
+I used “unmatched” when discussing the saved enrichment rates.	The saved rates measure nonmissing values in selected columns. The code does not establish that all 2,341 missing median incomes came from missing or zero area codes, or that the 6,015 missing temperatures outside the “after last hour” group came from hours without reports. A matched lookup row can have a missing measurement.
+I treated n_reports as a report count worth checking without spelling out its limitation.	It counts rows in each hourly group, including rows with missing temperature and any duplicate source reports. It does not measure the number of distinct or usable observations.
+I suggested using the latest weather observation at the cutoff.	An observation timestamp at or before the cutoff is necessary but may be insufficient. Check when the observation was available and when its measurement window ended. The saved July temperature pattern does not establish NOAA’s time convention.
+I suggested comparing arrest prevalence and output changes.	Those are useful diagnostics. Binary F1 with Arrest = 1 as the positive class should be the primary downstream metric.
+
+
+Run these integration checks first
+1. Check the base grain, labels, and exported IDs. Requires crimes from §§1–2 and out from §9. Repeated case numbers are diagnostic. Duplicate or missing IDs fail the one-row-per-record check.
+for name, frame in [("crimes", crimes), ("out", out)]:    assert frame["ID"].notna().all(), f"{name}: missing ID"    assert frame["ID"].is_unique, f"{name}: duplicate ID"assert crimes["Year"].ge(2020).all()assert len(out) == len(crimes)assert out["ID"].isin(crimes["ID"]).all()print(crimes["Arrest"].value_counts(dropna=False))print("Rows with a repeated nonmissing case number:",      (crimes["Case Number"].notna()       & crimes["Case Number"].duplicated(keep=False)).sum())original = crimes.set_index("ID")["Arrest"]exported = out.set_index("ID")["Arrest"].reindex(original.index)pd.testing.assert_series_equal(original, exported)
+
+
+2. Check cardinality and distinguish missing keys from missing values. Requires pd, crimes after §5, census_keep from §4, hourly from §5, and st from §6. Each join below uses only the crime ID and key, so you can audit it independently. The duplicate-key count excludes null keys, which are reported separately and kept out of the lookup side because pandas can match null keys to each other.
+for name, lookup, key, values in [    ("CMAP", census_keep, "Community Area", ["MEDINC"]),    ("stations", st, "District", ["Station Lat", "Station Lon"]),    ("weather", hourly, "hour_lst", ["temp_c", "precip_mm"]),]:    valid = lookup.loc[lookup[key].notna(), [key, *values]]    print(name, "null lookup keys:", lookup[key].isna().sum(),          "rows sharing a lookup key:", valid[key].duplicated(keep=False).sum())    joined = crimes[["ID", key]].merge(        valid, on=key, how="left", validate="many_to_one", indicator=True    )    assert len(joined) == len(crimes)    assert joined["ID"].is_unique  # Assumes check 1 passed.    matched = joined["_merge"].eq("both")    print("Key match rate:", matched.mean())    print("Missing crime key:", joined[key].isna().sum())    print("Populated key without a match:", (~matched & joined[key].notna()).sum())    print("Matched rows missing each value:",          joined.loc[matched, values].isna().sum().to_dict())
+
+
+3. Check distance validity and consistency. Requires np and m after the §6 distance cell. This reports failures without changing any rows. The coordinate check uses global bounds. Chicago-specific validation needs a geographic reference.
+own = m["dist_own_station_km"].to_numpy(dtype=float, na_value=np.nan)near = m["dist_nearest_station_km"].to_numpy(dtype=float, na_value=np.nan)own_ok, near_ok = np.isfinite(own), np.isfinite(near)both = own_ok & near_okdistrict_present = m["nearest_station_district"].notna().to_numpy()crime_coords_ok = (    m["Latitude"].between(-90, 90) & m["Longitude"].between(-180, 180)).fillna(False).to_numpy(dtype=bool)print({    "infinite_own": np.isinf(own).sum(),    "infinite_nearest": np.isinf(near).sum(),    "negative_distance": ((own_ok & (own < 0)) | (near_ok & (near < 0))).sum(),    "finite_own_without_finite_nearest": (own_ok & ~near_ok).sum(),    "nearest_greater_than_own": (        (near[both] > own[both])        & ~np.isclose(near[both], own[both], rtol=0, atol=1e-9)    ).sum(),    "nearest_distance_district_disagreement": (near_ok != district_present).sum(),    "finite_distance_with_invalid_crime_coords": (        (own_ok | near_ok) & ~crime_coords_ok    ).sum(),})
+
+
+4. Quantify the DST cases before changing their treatment. Requires crimes["Date"] after §2 as parsed, timezone-naive timestamps. This counts rows affected under the Chicago wall-time interpretation. It does not establish which interpretation either source uses.
+date = crimes["Date"]ambiguous = date.dt.tz_localize(    "America/Chicago", ambiguous="NaT", nonexistent="shift_forward")nonexistent = date.dt.tz_localize(    "America/Chicago", ambiguous=True, nonexistent="NaT")print("Ambiguous fall-back rows:", (date.notna() & ambiguous.isna()).sum())print("Nonexistent spring-forward rows:", (date.notna() & nonexistent.isna()).sum())
+
+
+What you can diagnose now and what needs verification
+Area	Run now with your notebook inputs	Verify before changing the rule
+Integration · CMAP and stations	Check malformed keys, duplicate keys, and unmatched codes. Validate the CMAP crosswalk with a one-to-one outer merge and inspect normalized name disagreements.	Verify the intended mapping for codes such as 31 and 61, and check release dates or station effective dates before claiming historical coverage.
+Integration · weather alignment	Count DST cases and split absent weather keys into before coverage, after coverage, and gaps within coverage. Count matched hours with missing values separately.	Confirm both sources’ time conventions and what the crime timestamp represents. Resolving individual ambiguous times or aligning to actual report time may require an offset or report timestamp absent from the extract.
+Cleaning · raw values	Inspect raw Arrest tokens, missing coordinate pairs, weather tokens, and repeated raw reports.	Confirm weather units, trace and suspect flags, report types, and accumulation intervals before recoding. Use an authoritative geographic boundary or source coordinates before repairing an outlier.
+Transformation · derived features	Check nonpositive labour-force denominators, invalid rate values, and distance invariants. Inspect how many weather observations contribute to each hour.	Verify that the CMAP numerator and denominator describe compatible populations and periods. Use the NOAA intervals and quality rules to choose how to aggregate weather.
+Modeling · evaluation	Inspect repeated case membership and feature missingness by label.	Define the prediction cutoff, arrest outcome window, feature exclusions, split policy, and decision threshold. These decisions govern the comparison of integration variants.
+
+
+Prediction-time availability and downstream comparison
+A successful join establishes a relationship between records. It does not establish that a feature was available when the prediction would have been made. For a report-time prediction, verify:
+- Crime fields. Which timestamp indicates that a report was received, and which offence, location, or district fields existed then? Updated On can reflect later activity. Arrest is the outcome, and recent reports need enough follow-up for the chosen outcome window.
+- Weather. Was the observation published by the cutoff, and had its measurement interval ended? A same-hour join can attach a later observation. An earlier observation in a retrospective file can also include later revisions.
+- CMAP and stations. Which CMAP release was published by the cutoff, and which station locations were effective then? The station distance features also depend on when the crime coordinates became available. A valid coordinate pair in the export does not answer that question.
+Compare the original and revised integrations on frozen inputs, changing one rule at a time. First compare row counts, label agreement, match transitions, and changed values by ID. Then evaluate both versions on the same chronological holdout IDs, with a policy that keeps records from the same case from crossing splits. Keep the model and training protocol fixed and choose any decision threshold using validation data only. If a version changes which rows are evaluable, report that coverage separately from the paired comparison.
+
+Use f1_score(y_true, y_pred, average="binary", pos_label=1, zero_division=0) after checking that both arrays contain valid binary labels and that 1 means arrest. Report binary F1 and its change, with precision, recall, and the number of positive holdout cases as supporting context. A score from a version that uses post-cutoff information is a retrospective diagnostic, even if it is higher.
+
+MY VALIDATION
+I have saved the review. Validation is pending. I will compare its claims with the current notebook and run the proposed checks on the actual source files. The pasted code has lost line breaks in several places, so I need to restore formatting before running it. I will keep this response as received and put executable checks in a separate notebook or script.
+
+MY DECISION AND REASON
+My initial priorities for validation are join cardinality, match indicators versus missing measurements, weather units and timing, and valid coordinate pairs. These are proposed checks. I have not accepted or applied code changes from this review yet.
+
+MEASURED EFFECT
+Pending. I have not rerun the integration or measured changes from these recommendations yet.
+
+COPY NOTE
+The copied response included trailing model-menu text, which I excluded from the response above. The original pasted source is preserved separately.
+
+FOLLOW-UP VALIDATION STATUS
+I have saved the follow-up response. I still need to run and validate the checks. ChatGPT now checks finite distance pairs, distinguishes key matches from measurement availability, and includes binary F1. Several pasted code blocks have lost line breaks, so I will restore formatting in a separate executable file before running them. I have not changed the integration rules or measured any effects yet.
+
+
+VALIDATION UPDATE — 2026-11-29
+I completed the initial executable checks in integration_validation.ipynb. Earlier pending statements describe the status before this run. I saved the output and detailed findings under results/integration/.
+
+The ID, label-preservation, many-to-one join and finite-distance checks passed. I verified 232,303 crime records with a matching weather hour but missing precipitation, in addition to 7,089 absent weather keys. I counted 293 ambiguous and 4 nonexistent local times under the notebook's time interpretation. I inspected four repeated weather-key pairs and found a temperature disagreement in one pair, so automatic key-based deduplication needs a justified selection rule.
+
+NOAA's LCDv2 documentation specifies Celsius and millimetres for bulk station-year CSVs, consistent with our filename and station identifier. I retain the existing metric interpretation, with download provenance still to be documented. Exact CSV timestamp semantics and crime Date semantics remain pending. I have not changed integration values or measured model effects from these checks.
+
+Documentation: https://www.ncei.noaa.gov/oa/local-climatological-data/v2/doc/lcdv2_DOCUMENTATION.pdf
+
+WEATHER SOURCE CHECK UPDATE
+I checked the NOAA documentation and ran a raw-METAR clock audit. The documented precipitation rules support preserving blanks as missing; T-to-zero is an approximation. Of 61,844 parseable hourly report remarks, 68 disagree with fixed UTC-minus-6 clock alignment. Repeated CSV keys contain different raw UTC times, so I have not accepted automatic deduplication. I documented the evidence, limits and decision in results/integration/weather_documentation_check.txt. I retain the existing integration as a reference while recommending a separately evaluated timing correction. No F1 change has been measured.
+
+CROSSWALK AND CRIME-TIME UPDATE
+I validated all 77 CMAP codes against the community-area lookup with a one-to-one outer merge. All normalized names matched. The City describes Date as incident occurrence time, sometimes estimated; this does not establish report-received time or a per-row offset. I documented my final comparison, integration decisions and handoff in results/integration/task1_comparison_and_handoff.txt.
