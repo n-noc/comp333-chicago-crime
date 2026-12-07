@@ -101,13 +101,17 @@ def _to_model_frame(train_df, test_df, features):
     return X_train, X_test
 
 
-def evaluate(train_df, test_df, features):
-    """Fit HistGradientBoostingClassifier on train, return binary F1 (Arrest=True) on test."""
+def evaluate(train_df, test_df, features, seed=SEED):
+    """Fit HistGradientBoostingClassifier on train, return binary F1 (Arrest=True) on test.
+
+    `seed` is the model's random_state only (default SEED = 42); it never changes the
+    train/test split, which always comes from data/test_ids.csv.
+    """
     features = list(features)
     leaked = [c for c in features if c in NEVER_FEATURES]
     if leaked:
         raise ValueError(f"These columns must never be features: {leaked}")
     X_train, X_test = _to_model_frame(train_df, test_df, features)
-    model = HistGradientBoostingClassifier(random_state=SEED, categorical_features="from_dtype")
+    model = HistGradientBoostingClassifier(random_state=seed, categorical_features="from_dtype")
     model.fit(X_train, train_df[TARGET])
     return f1_score(test_df[TARGET], model.predict(X_test))
