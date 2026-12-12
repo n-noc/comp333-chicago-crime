@@ -1,0 +1,10 @@
+rows 1617322 | arrest rate 0.1394
+Location Description missing 9119 | arrest rate 0.0024
+Latitude missing 25816 | arrest rate 0.1375
+repeated Case Numbers 184 | rows 394 | extra rows 210
+Primary Type of repeated rows {'HOMICIDE': 394}
+exactly 00:00:00 60803 | arrest rate 0.0489
+exactly 12:00:00 40215 | arrest rate 0.0291
+CRIM SEXUAL ASSAULT 77 | CRIMINAL SEXUAL ASSAULT 11526
+District 61 2166 | Ward 0 2202 | Community Area 0 2202 | Block contains UNKNOWN AVE 2199
+rows south of latitude 41.5 (outside Chicago): [{'ID': 12852880, 'Latitude': 36.619446395, 'Longitude': -91.686565684}, {'ID': 12848210, 'Latitude': 36.619446395, 'Longitude': -91.686565684}]

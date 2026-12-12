@@ -1,12 +1,10 @@
-Model: Claude Sonnet 5.5 High
+Model: Claude Sonnet 5.5 Medium
 Date: 2026-12-06
 
 ### Prompt
 
-I'm predicting whether a Chicago crime leads to an arrest (binary, ~14%
-positive, F1 on Arrest=True) with sklearn HistGradientBoostingClassifier,
-which handles missing values natively. Data: 1.6M crimes (2020–2026) joined
-with census, police station and hourly NOAA weather data.
+I'm building a model to predict whether a reported Chicago crime leads to an arrest (binary classification, ~14% positive, evaluated with F1 on Arrest=True).
+The model is sklearn HistGradientBoostingClassifier, which handles missing values natively. The data is 1.6M crimes (2020–2026) joined with census data by community area, police station locations, and hourly NOAA weather.
 
 Here is an audit of the data quality problems:
 
@@ -52,9 +50,7 @@ NOT PROBLEMS
     precip_mm every rainy hour (Q1=Q3=0), INCPERCAP ~93.7k rows (whole high-income communities),
     dist_*_station_km high side (O'Hare area).
 
-For CLEANING only (missing values, duplicates, invalid values, outliers),
-what should I do about each problem and why? Say whether each step must be
-fitted on training data only, and how it could affect F1.
+For the CLEANING stage only (missing values, duplicates, invalid values, outliers; not encoding or feature selection), what should I do for each problem and why? For each recommendation, say whether it should be fitted on the training data only, and how it could affect F1.
 
 ### Response
 
