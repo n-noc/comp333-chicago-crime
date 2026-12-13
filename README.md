@@ -36,4 +36,4 @@ Run from the repository root (needs data/crimes_integrated.csv):
 python -B src/run_transformation.py
 ```
 
-This writes results/transformation/transformation_results.md and results/transformation/features.txt and adds a Transformation row to results/improvement_table.csv. Write-up and two-LLM comparison: results/transformation/README.md. Prompts and responses: prompts/transformation/. Colab: notebooks/transformation.ipynb. Unit tests: `python -m pytest -q tests`.
+This writes results/transformation/transformation_results.md and results/transformation/features.txt and adds a Transformation row to results/improvement_table.csv. Write-up and two-LLM comparison: results/transformation/README.md. The LLMs' other suggestions are tested on a validation split with `python -B src/transformation_llm_checks.py`. Prompts and responses: prompts/transformation/. Colab: notebooks/transformation.ipynb. Unit tests: `python -m pytest -q tests`.
