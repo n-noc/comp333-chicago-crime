@@ -64,9 +64,29 @@ def rename_sexual_assault(df):
 
 
 # ------------------------------------------------------------------ step 2
+# Same-place pairs the text rule can't join (listed in results/cleaning/audit.md, section 4f):
+# key = the spelling AFTER normalize_location_text, value = the spelling it is merged into.
+LOCATION_PAIRS = {
+    "NURSING HOME/RETIREMENT HOME": "NURSING/RETIREMENT HOME",
+    "POLICE FACILITY/VEH PARKING LOT": "POLICE FACILITY/VEHICLE PARKING LOT",
+    "OTHER RAILROAD PROP/TRAIN DEPOT": "OTHER RAILROAD PROPERTY/TRAIN DEPOT",
+    "RESIDENCE PORCH/HALLWAY": "RESIDENCE-PORCH/HALLWAY",
+    "SCHOOL, PUBLIC, BUILDING": "SCHOOL-PUBLIC BUILDING",
+    "SCHOOL, PUBLIC, GROUNDS": "SCHOOL-PUBLIC GROUNDS",
+    "SCHOOL, PRIVATE, BUILDING": "SCHOOL-PRIVATE BUILDING",
+    "SCHOOL, PRIVATE, GROUNDS": "SCHOOL-PRIVATE GROUNDS",
+    "COLLEGE/UNIVERSITY GROUNDS": "COLLEGE/UNIVERSITY-GROUNDS",
+    "COLLEGE/UNIVERSITY RESIDENCE HALL": "COLLEGE/UNIVERSITY-RESIDENCE HALL",
+    "VEHICLE-OTHER RIDE SHARE SERVICE (E.G., UBER, LYFT)": "VEHICLE-OTHER RIDE SHARE SERVICE (LYFT, UBER, ETC.)",
+}
+
+
 def normalize_location_text(value):
-    """'HOTEL / MOTEL' -> 'HOTEL/MOTEL': no spaces around '/', single spaces, trimmed."""
-    return re.sub(r"\s*/\s*", "/", re.sub(r"\s+", " ", value.strip()))
+    """'HOTEL / MOTEL' -> 'HOTEL/MOTEL', 'RESIDENCE - GARAGE' -> 'RESIDENCE-GARAGE': single spaces,
+    trimmed, no spaces around '/' or '-', then the hand-mapped same-place pairs (LOCATION_PAIRS).
+    'OTHER' and 'OTHER (SPECIFY)' are not in the map and stay separate."""
+    text = re.sub(r"\s*-\s*", "-", re.sub(r"\s*/\s*", "/", re.sub(r"\s+", " ", value.strip())))
+    return LOCATION_PAIRS.get(text, text)
 
 
 def normalize_location_description(df):

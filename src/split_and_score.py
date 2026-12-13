@@ -3,9 +3,15 @@
 Everyone uses the same held-out rows (data/test_ids.csv) and the same F1
 definition, so results from different stages and teammates are comparable.
 
-    from split_and_score import load_split, evaluate
+    from split_and_score import load_split, evaluate, select_features
     train_df, test_df = load_split(df)
+    features, too_many = select_features(train_df, df.columns)
     f1 = evaluate(train_df, test_df, features)
+
+How to compare changes in later stages: choose steps and features by scoring on a
+VALIDATION split carved out of train (make_validation_split), and report the TEST
+F1 once, at the end. Scoring every idea on test and keeping the best one overfits
+the test set.
 
 Column names follow Part C's integrated table (data/crimes_integrated.csv),
 which keeps the Chicago data portal's original names: "Arrest", "ID",
@@ -23,7 +29,10 @@ SEED = 42
 TEST_SIZE = 0.2
 
 ROOT = Path(__file__).resolve().parents[1]
-INTEGRATED_CSV = ROOT / "data" / "crimes_integrated.csv"
+# Part C's integrated table: data/ normally, notebooks/data/ where PR #1's notebook writes it.
+_INTEGRATED_CANDIDATES = [ROOT / "data" / "crimes_integrated.csv",
+                          ROOT / "notebooks" / "data" / "crimes_integrated.csv"]
+INTEGRATED_CSV = next((p for p in _INTEGRATED_CANDIDATES if p.exists()), _INTEGRATED_CANDIDATES[0])
 TEST_IDS_CSV = ROOT / "data" / "test_ids.csv"
 
 TARGET = "Arrest"
@@ -40,6 +49,16 @@ MAX_CATEGORIES = 255
 def load_integrated(path=INTEGRATED_CSV):
     """Read Part C's integrated table with pandas defaults (no cleaning)."""
     return pd.read_csv(path, low_memory=False)
+
+
+def select_features(train_df, columns):
+    """Return (features, too_many): every column except NEVER_FEATURES, minus text columns
+    with more than MAX_CATEGORIES categories in train (decided on train only)."""
+    candidates = [c for c in columns if c not in NEVER_FEATURES]
+    too_many = {c: train_df[c].nunique() for c in candidates
+                if (is_object_dtype(train_df[c]) or is_string_dtype(train_df[c]))
+                and train_df[c].nunique() > MAX_CATEGORIES}
+    return [c for c in candidates if c not in too_many], too_many
 
 
 def make_split(df, path=TEST_IDS_CSV, overwrite=False):
@@ -71,6 +90,18 @@ def load_split(df, path=TEST_IDS_CSV):
             "Rows may have been dropped/duplicated, or this isn't the integrated table."
         )
     return df.loc[~is_test].copy(), df.loc[is_test].copy()
+
+
+def make_validation_split(train_df, frac=0.2):
+    """Split TRAIN into (fit_df, val_df), stratified on Arrest, seed 42.
+
+    For later stages to compare steps/features on instead of the test set:
+    choose steps and features on validation (fit on fit_df, score on val_df),
+    then report the test F1 once. The test rows are never involved.
+    """
+    fit_idx, val_idx = train_test_split(
+        train_df.index, test_size=frac, stratify=train_df[TARGET], random_state=SEED)
+    return train_df.loc[fit_idx].copy(), train_df.loc[val_idx].copy()
 
 
 def _to_model_frame(train_df, test_df, features):

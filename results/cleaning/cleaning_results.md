@@ -10,24 +10,24 @@ Steps 1-5 are value rules applied identically to train and test. Step 6 only dro
                                     run     F1  delta vs baseline
                  Baseline (no cleaning) 0.5615            +0.0000
      Only 1. Rename CRIM SEXUAL ASSAULT 0.5611            -0.0004
- Only 2. Normalize Location Description 0.5609            -0.0007
+ Only 2. Normalize Location Description 0.5618            +0.0003
            Only 3. Null bad coordinates 0.5605            -0.0010
                   Only 4. Ward 0 -> NaN 0.5618            +0.0003
     Only 5. Null weather at 00:00/12:00 0.5617            +0.0002
 Only 6. Drop train Case Numbers in test 0.5602            -0.0013
-                 All 6 steps (Cleaning) 0.5617            +0.0002
+                 All 6 steps (Cleaning) 0.5619            +0.0003
 ```
 
 Read the deltas with care: there is one model fit per row (fixed `random_state=42`), no repeated runs, and HistGradientBoosting early stopping uses an internal random validation split that shifts when the training rows change. Deltas of a few thousandths are within what that alone can cause, so treat only large, consistent differences as real. Steps 1 and 2 mostly relabel categories (see below) and are not expected to move F1.
 
-`results/improvement_table.csv` already had a Baseline row with F1 = 0.5593; this run's baseline is 0.5615 (difference +0.0022). The Cleaning row uses this run's baseline, as asked. The difference is not caused by cleaning (this baseline uses uncleaned data); a likely cause is different library versions or hardware (below) from the original baseline run, but that was not checked.
+`results/improvement_table.csv` had a Baseline row with F1 = 0.5615 before this run (this run's baseline: 0.5615, difference +0.0000). This run rewrote both the Baseline and the Cleaning rows from this run's baseline, so they are comparable.
 
 ## Rows changed per step
 
 ```
                               step  train  test                      kind
      1. Rename CRIM SEXUAL ASSAULT     59    18 rows with a value changed
- 2. Normalize Location Description 136114 33859 rows with a value changed
+ 2. Normalize Location Description 178612 44497 rows with a value changed
            3. Null bad coordinates      3     0 rows with a value changed
                   4. Ward 0 -> NaN   1749   455 rows with a value changed
     5. Null weather at 00:00/12:00  80450 20097 rows with a value changed
@@ -54,28 +54,146 @@ Safety check (full table): all 7 IUCR codes used by the old name (0263, 0264, 02
 
 ### 2. Normalize Location Description
 
-Rule: single spaces, trimmed, and no spaces around `/`. 'OTHER' and 'OTHER (SPECIFY)' are untouched.
+Rule: single spaces, trimmed, no spaces around `/` or `-`, plus 11 hand-mapped same-place pairs (below). 'OTHER' and 'OTHER (SPECIFY)' are untouched.
 
-Distinct values: 183 -> 169. 169,973 rows (full table) get a new string, but most are just the majority spelling relabelled (e.g. 'HOTEL / MOTEL'). Only 928 rows were in a rarer spelling that now joins another category; those are the rows where the model's view actually changes.
+Distinct values: 183 -> 156. 223,109 rows (full table) get a new string, but most are just the majority spelling relabelled (e.g. 'HOTEL / MOTEL'). Only 3,177 rows were in a rarer spelling that now joins another category; those are the rows where the model's view actually changes.
 
 Spellings that were relabelled onto a spelling that already existed (full table; the surviving spelling is the 'normalized' column):
 
 ```
-                                      raw                         normalized  rows
-55     CHA HALLWAY / STAIRWELL / ELEVATOR     CHA HALLWAY/STAIRWELL/ELEVATOR  1075
-37              CHA PARKING LOT / GROUNDS            CHA PARKING LOT/GROUNDS  2913
-38  CHURCH / SYNAGOGUE / PLACE OF WORSHIP  CHURCH/SYNAGOGUE/PLACE OF WORSHIP  2805
-65       FACTORY / MANUFACTURING BUILDING     FACTORY/MANUFACTURING BUILDING   825
-36         GOVERNMENT BUILDING / PROPERTY       GOVERNMENT BUILDING/PROPERTY  3105
-84                   HIGHWAY / EXPRESSWAY                 HIGHWAY/EXPRESSWAY   329
-22            HOSPITAL BUILDING / GROUNDS          HOSPITAL BUILDING/GROUNDS  9210
-25                          HOTEL / MOTEL                        HOTEL/MOTEL  8010
-69     LAKEFRONT / WATERFRONT / RIVERBANK     LAKEFRONT/WATERFRONT/RIVERBANK   669
-41                MEDICAL / DENTAL OFFICE              MEDICAL/DENTAL OFFICE  1973
-77                  MOVIE HOUSE / THEATER                MOVIE HOUSE/THEATER   482
-56                 SPORTS ARENA / STADIUM               SPORTS ARENA/STADIUM  1036
-34                  TAVERN / LIQUOR STORE                TAVERN/LIQUOR STORE  3286
-31                      VACANT LOT / LAND                    VACANT LOT/LAND  4598
+                                                       raw                                           normalized   rows
+55                      CHA HALLWAY / STAIRWELL / ELEVATOR                       CHA HALLWAY/STAIRWELL/ELEVATOR   1075
+37                               CHA PARKING LOT / GROUNDS                              CHA PARKING LOT/GROUNDS   2913
+38                   CHURCH / SYNAGOGUE / PLACE OF WORSHIP                    CHURCH/SYNAGOGUE/PLACE OF WORSHIP   2805
+76                          COLLEGE / UNIVERSITY - GROUNDS                           COLLEGE/UNIVERSITY-GROUNDS    532
+139                             COLLEGE/UNIVERSITY GROUNDS                           COLLEGE/UNIVERSITY-GROUNDS     17
+96                   COLLEGE / UNIVERSITY - RESIDENCE HALL                    COLLEGE/UNIVERSITY-RESIDENCE HALL    161
+159                      COLLEGE/UNIVERSITY RESIDENCE HALL                    COLLEGE/UNIVERSITY-RESIDENCE HALL      7
+65                        FACTORY / MANUFACTURING BUILDING                       FACTORY/MANUFACTURING BUILDING    825
+36                          GOVERNMENT BUILDING / PROPERTY                         GOVERNMENT BUILDING/PROPERTY   3105
+84                                    HIGHWAY / EXPRESSWAY                                   HIGHWAY/EXPRESSWAY    329
+22                             HOSPITAL BUILDING / GROUNDS                            HOSPITAL BUILDING/GROUNDS   9210
+25                                           HOTEL / MOTEL                                          HOTEL/MOTEL   8010
+69                      LAKEFRONT / WATERFRONT / RIVERBANK                       LAKEFRONT/WATERFRONT/RIVERBANK    669
+41                                 MEDICAL / DENTAL OFFICE                                MEDICAL/DENTAL OFFICE   1973
+77                                   MOVIE HOUSE / THEATER                                  MOVIE HOUSE/THEATER    482
+29                               NURSING / RETIREMENT HOME                              NURSING/RETIREMENT HOME   4935
+99                            NURSING HOME/RETIREMENT HOME                              NURSING/RETIREMENT HOME    149
+60                   OTHER RAILROAD PROPERTY / TRAIN DEPOT                  OTHER RAILROAD PROPERTY/TRAIN DEPOT    889
+143                      OTHER RAILROAD PROP / TRAIN DEPOT                  OTHER RAILROAD PROPERTY/TRAIN DEPOT     14
+30                   POLICE FACILITY / VEHICLE PARKING LOT                  POLICE FACILITY/VEHICLE PARKING LOT   4862
+110                        POLICE FACILITY/VEH PARKING LOT                  POLICE FACILITY/VEHICLE PARKING LOT     94
+16                                      RESIDENCE - GARAGE                                     RESIDENCE-GARAGE  16320
+13                             RESIDENCE - PORCH / HALLWAY                              RESIDENCE-PORCH/HALLWAY  20803
+67                                 RESIDENCE PORCH/HALLWAY                              RESIDENCE-PORCH/HALLWAY    687
+47                               SCHOOL - PRIVATE BUILDING                              SCHOOL-PRIVATE BUILDING   1392
+109                              SCHOOL, PRIVATE, BUILDING                              SCHOOL-PRIVATE BUILDING     96
+43                                SCHOOL - PRIVATE GROUNDS                               SCHOOL-PRIVATE GROUNDS   1902
+130                               SCHOOL, PRIVATE, GROUNDS                               SCHOOL-PRIVATE GROUNDS     30
+23                                SCHOOL - PUBLIC BUILDING                               SCHOOL-PUBLIC BUILDING   8993
+72                                SCHOOL, PUBLIC, BUILDING                               SCHOOL-PUBLIC BUILDING    622
+24                                 SCHOOL - PUBLIC GROUNDS                                SCHOOL-PUBLIC GROUNDS   8430
+98                                 SCHOOL, PUBLIC, GROUNDS                                SCHOOL-PUBLIC GROUNDS    150
+56                                  SPORTS ARENA / STADIUM                                 SPORTS ARENA/STADIUM   1036
+34                                   TAVERN / LIQUOR STORE                                  TAVERN/LIQUOR STORE   3286
+31                                       VACANT LOT / LAND                                      VACANT LOT/LAND   4598
+45                                    VEHICLE - COMMERCIAL                                   VEHICLE-COMMERCIAL   1628
+66   VEHICLE - OTHER RIDE SHARE SERVICE (LYFT, UBER, ETC.)  VEHICLE-OTHER RIDE SHARE SERVICE (LYFT, UBER, ETC.)    700
+134  VEHICLE - OTHER RIDE SHARE SERVICE (E.G., UBER, LYFT)  VEHICLE-OTHER RIDE SHARE SERVICE (LYFT, UBER, ETC.)     24
+```
+
+Hand-mapped same-place pairs (`cleaning.LOCATION_PAIRS`, from results/cleaning/audit.md section 4f); every spelling that now shares a category with another (full table):
+
+```
+                                                       raw                                           normalized   rows
+76                          COLLEGE / UNIVERSITY - GROUNDS                           COLLEGE/UNIVERSITY-GROUNDS    532
+139                             COLLEGE/UNIVERSITY GROUNDS                           COLLEGE/UNIVERSITY-GROUNDS     17
+96                   COLLEGE / UNIVERSITY - RESIDENCE HALL                    COLLEGE/UNIVERSITY-RESIDENCE HALL    161
+159                      COLLEGE/UNIVERSITY RESIDENCE HALL                    COLLEGE/UNIVERSITY-RESIDENCE HALL      7
+29                               NURSING / RETIREMENT HOME                              NURSING/RETIREMENT HOME   4935
+99                            NURSING HOME/RETIREMENT HOME                              NURSING/RETIREMENT HOME    149
+60                   OTHER RAILROAD PROPERTY / TRAIN DEPOT                  OTHER RAILROAD PROPERTY/TRAIN DEPOT    889
+143                      OTHER RAILROAD PROP / TRAIN DEPOT                  OTHER RAILROAD PROPERTY/TRAIN DEPOT     14
+30                   POLICE FACILITY / VEHICLE PARKING LOT                  POLICE FACILITY/VEHICLE PARKING LOT   4862
+110                        POLICE FACILITY/VEH PARKING LOT                  POLICE FACILITY/VEHICLE PARKING LOT     94
+13                             RESIDENCE - PORCH / HALLWAY                              RESIDENCE-PORCH/HALLWAY  20803
+67                                 RESIDENCE PORCH/HALLWAY                              RESIDENCE-PORCH/HALLWAY    687
+47                               SCHOOL - PRIVATE BUILDING                              SCHOOL-PRIVATE BUILDING   1392
+109                              SCHOOL, PRIVATE, BUILDING                              SCHOOL-PRIVATE BUILDING     96
+43                                SCHOOL - PRIVATE GROUNDS                               SCHOOL-PRIVATE GROUNDS   1902
+130                               SCHOOL, PRIVATE, GROUNDS                               SCHOOL-PRIVATE GROUNDS     30
+23                                SCHOOL - PUBLIC BUILDING                               SCHOOL-PUBLIC BUILDING   8993
+72                                SCHOOL, PUBLIC, BUILDING                               SCHOOL-PUBLIC BUILDING    622
+24                                 SCHOOL - PUBLIC GROUNDS                                SCHOOL-PUBLIC GROUNDS   8430
+98                                 SCHOOL, PUBLIC, GROUNDS                                SCHOOL-PUBLIC GROUNDS    150
+66   VEHICLE - OTHER RIDE SHARE SERVICE (LYFT, UBER, ETC.)  VEHICLE-OTHER RIDE SHARE SERVICE (LYFT, UBER, ETC.)    700
+134  VEHICLE - OTHER RIDE SHARE SERVICE (E.G., UBER, LYFT)  VEHICLE-OTHER RIDE SHARE SERVICE (LYFT, UBER, ETC.)     24
+```
+
+Every value that changed (60):
+
+```
+                                                       raw                                           normalized   rows
+68         AIRPORT BUILDING NON-TERMINAL - NON-SECURE AREA        AIRPORT BUILDING NON-TERMINAL-NON-SECURE AREA    686
+81             AIRPORT BUILDING NON-TERMINAL - SECURE AREA            AIRPORT BUILDING NON-TERMINAL-SECURE AREA    348
+74                      AIRPORT EXTERIOR - NON-SECURE AREA                     AIRPORT EXTERIOR-NON-SECURE AREA    587
+80                          AIRPORT EXTERIOR - SECURE AREA                         AIRPORT EXTERIOR-SECURE AREA    373
+54          AIRPORT TERMINAL LOWER LEVEL - NON-SECURE AREA         AIRPORT TERMINAL LOWER LEVEL-NON-SECURE AREA   1084
+75              AIRPORT TERMINAL LOWER LEVEL - SECURE AREA             AIRPORT TERMINAL LOWER LEVEL-SECURE AREA    562
+116           AIRPORT TERMINAL MEZZANINE - NON-SECURE AREA           AIRPORT TERMINAL MEZZANINE-NON-SECURE AREA     77
+70          AIRPORT TERMINAL UPPER LEVEL - NON-SECURE AREA         AIRPORT TERMINAL UPPER LEVEL-NON-SECURE AREA    669
+42              AIRPORT TERMINAL UPPER LEVEL - SECURE AREA             AIRPORT TERMINAL UPPER LEVEL-SECURE AREA   1963
+50                             AUTO / BOAT / RV DEALERSHIP                              AUTO/BOAT/RV DEALERSHIP   1315
+91                                       BOAT / WATERCRAFT                                      BOAT/WATERCRAFT    209
+55                      CHA HALLWAY / STAIRWELL / ELEVATOR                       CHA HALLWAY/STAIRWELL/ELEVATOR   1075
+37                               CHA PARKING LOT / GROUNDS                              CHA PARKING LOT/GROUNDS   2913
+38                   CHURCH / SYNAGOGUE / PLACE OF WORSHIP                    CHURCH/SYNAGOGUE/PLACE OF WORSHIP   2805
+76                          COLLEGE / UNIVERSITY - GROUNDS                           COLLEGE/UNIVERSITY-GROUNDS    532
+96                   COLLEGE / UNIVERSITY - RESIDENCE HALL                    COLLEGE/UNIVERSITY-RESIDENCE HALL    161
+139                             COLLEGE/UNIVERSITY GROUNDS                           COLLEGE/UNIVERSITY-GROUNDS     17
+159                      COLLEGE/UNIVERSITY RESIDENCE HALL                    COLLEGE/UNIVERSITY-RESIDENCE HALL      7
+11                            COMMERCIAL / BUSINESS OFFICE                           COMMERCIAL/BUSINESS OFFICE  22057
+122                            CTA GARAGE / OTHER PROPERTY                            CTA GARAGE/OTHER PROPERTY     52
+53               CTA PARKING LOT / GARAGE / OTHER PROPERTY                CTA PARKING LOT/GARAGE/OTHER PROPERTY   1114
+119                              CTA TRACKS - RIGHT OF WAY                              CTA TRACKS-RIGHT OF WAY     60
+28                                  DRIVEWAY - RESIDENTIAL                                 DRIVEWAY-RESIDENTIAL   5135
+65                        FACTORY / MANUFACTURING BUILDING                       FACTORY/MANUFACTURING BUILDING    825
+36                          GOVERNMENT BUILDING / PROPERTY                         GOVERNMENT BUILDING/PROPERTY   3105
+84                                    HIGHWAY / EXPRESSWAY                                   HIGHWAY/EXPRESSWAY    329
+22                             HOSPITAL BUILDING / GROUNDS                            HOSPITAL BUILDING/GROUNDS   9210
+25                                           HOTEL / MOTEL                                          HOTEL/MOTEL   8010
+88                                 JAIL / LOCK-UP FACILITY                                JAIL/LOCK-UP FACILITY    265
+69                      LAKEFRONT / WATERFRONT / RIVERBANK                       LAKEFRONT/WATERFRONT/RIVERBANK    669
+41                                 MEDICAL / DENTAL OFFICE                                MEDICAL/DENTAL OFFICE   1973
+77                                   MOVIE HOUSE / THEATER                                  MOVIE HOUSE/THEATER    482
+29                               NURSING / RETIREMENT HOME                              NURSING/RETIREMENT HOME   4935
+99                            NURSING HOME/RETIREMENT HOME                              NURSING/RETIREMENT HOME    149
+143                      OTHER RAILROAD PROP / TRAIN DEPOT                  OTHER RAILROAD PROPERTY/TRAIN DEPOT     14
+60                   OTHER RAILROAD PROPERTY / TRAIN DEPOT                  OTHER RAILROAD PROPERTY/TRAIN DEPOT    889
+4                   PARKING LOT / GARAGE (NON RESIDENTIAL)                 PARKING LOT/GARAGE (NON RESIDENTIAL)  54550
+30                   POLICE FACILITY / VEHICLE PARKING LOT                  POLICE FACILITY/VEHICLE PARKING LOT   4862
+110                        POLICE FACILITY/VEH PARKING LOT                  POLICE FACILITY/VEHICLE PARKING LOT     94
+16                                      RESIDENCE - GARAGE                                     RESIDENCE-GARAGE  16320
+13                             RESIDENCE - PORCH / HALLWAY                              RESIDENCE-PORCH/HALLWAY  20803
+14                         RESIDENCE - YARD (FRONT / BACK)                          RESIDENCE-YARD (FRONT/BACK)  17875
+67                                 RESIDENCE PORCH/HALLWAY                              RESIDENCE-PORCH/HALLWAY    687
+47                               SCHOOL - PRIVATE BUILDING                              SCHOOL-PRIVATE BUILDING   1392
+43                                SCHOOL - PRIVATE GROUNDS                               SCHOOL-PRIVATE GROUNDS   1902
+23                                SCHOOL - PUBLIC BUILDING                               SCHOOL-PUBLIC BUILDING   8993
+24                                 SCHOOL - PUBLIC GROUNDS                                SCHOOL-PUBLIC GROUNDS   8430
+109                              SCHOOL, PRIVATE, BUILDING                              SCHOOL-PRIVATE BUILDING     96
+130                               SCHOOL, PRIVATE, GROUNDS                               SCHOOL-PRIVATE GROUNDS     30
+72                                SCHOOL, PUBLIC, BUILDING                               SCHOOL-PUBLIC BUILDING    622
+98                                 SCHOOL, PUBLIC, GROUNDS                                SCHOOL-PUBLIC GROUNDS    150
+56                                  SPORTS ARENA / STADIUM                                 SPORTS ARENA/STADIUM   1036
+34                                   TAVERN / LIQUOR STORE                                  TAVERN/LIQUOR STORE   3286
+31                                       VACANT LOT / LAND                                      VACANT LOT/LAND   4598
+45                                    VEHICLE - COMMERCIAL                                   VEHICLE-COMMERCIAL   1628
+133        VEHICLE - COMMERCIAL: ENTERTAINMENT / PARTY BUS          VEHICLE-COMMERCIAL: ENTERTAINMENT/PARTY BUS     24
+129                      VEHICLE - COMMERCIAL: TROLLEY BUS                      VEHICLE-COMMERCIAL: TROLLEY BUS     30
+85                                VEHICLE - DELIVERY TRUCK                               VEHICLE-DELIVERY TRUCK    321
+134  VEHICLE - OTHER RIDE SHARE SERVICE (E.G., UBER, LYFT)  VEHICLE-OTHER RIDE SHARE SERVICE (LYFT, UBER, ETC.)     24
+66   VEHICLE - OTHER RIDE SHARE SERVICE (LYFT, UBER, ETC.)  VEHICLE-OTHER RIDE SHARE SERVICE (LYFT, UBER, ETC.)    700
 ```
 
 Example rows:

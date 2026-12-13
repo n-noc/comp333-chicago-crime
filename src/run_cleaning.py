@@ -1,8 +1,8 @@
 """Cleaning stage: baseline F1 vs cleaned F1 (all steps, and each step alone).
 
 Run from the repo root:  python -B src/run_cleaning.py
-Writes results/cleaning/cleaning_results.md and adds a "Cleaning" row to
-results/improvement_table.csv (baseline_f1 = the baseline computed in THIS run).
+Writes results/cleaning/cleaning_results.md and rewrites BOTH the "Baseline" and "Cleaning"
+rows of results/improvement_table.csv from this run (baseline_f1 = the baseline computed in THIS run).
 Every F1 uses the same 23 features and evaluate() from split_and_score.py.
 """
 import platform
@@ -12,12 +12,11 @@ import time
 import numpy as np
 import pandas as pd
 import sklearn
-from pandas.api.types import is_object_dtype, is_string_dtype
 
 import cleaning
 from split_and_score import (
-    MAX_CATEGORIES, NEVER_FEATURES, ROOT, TARGET, TEST_IDS_CSV, ID_COL,
-    evaluate, load_integrated, load_split,
+    MAX_CATEGORIES, ROOT, TARGET, TEST_IDS_CSV, ID_COL,
+    evaluate, load_integrated, load_split, select_features,
 )
 
 RESULTS_CSV = ROOT / "results" / "improvement_table.csv"
@@ -45,16 +44,6 @@ STEP_LABEL = {
 
 def log(msg):
     print(msg, flush=True)
-
-
-def select_features(train_df, columns):
-    """Same rule as run_baseline.py: everything except NEVER_FEATURES and text columns
-    with more than MAX_CATEGORIES categories in train."""
-    candidates = [c for c in columns if c not in NEVER_FEATURES]
-    too_many = {c: train_df[c].nunique() for c in candidates
-                if (is_object_dtype(train_df[c]) or is_string_dtype(train_df[c]))
-                and train_df[c].nunique() > MAX_CATEGORIES}
-    return [c for c in candidates if c not in too_many], too_many
 
 
 def timed_f1(label, train_df, test_df, features):
@@ -155,9 +144,11 @@ if not all(ok for _, ok, _ in checks):
 table = pd.read_csv(RESULTS_CSV) if RESULTS_CSV.exists() else pd.DataFrame(
     columns=["step", "baseline_f1", "new_f1", "delta"])
 old_baseline = table.loc[table["step"] == "Baseline", "new_f1"]
-table = table[table["step"] != "Cleaning"]
-table = pd.concat([table, pd.DataFrame([{"step": "Cleaning", "baseline_f1": baseline_f1,
-                                         "new_f1": clean_f1, "delta": clean_f1 - baseline_f1}])],
+table = table[~table["step"].isin(["Baseline", "Cleaning"])]      # drop both, rewrite both from this run
+table = pd.concat([pd.DataFrame([{"step": "Baseline", "baseline_f1": baseline_f1, "new_f1": baseline_f1, "delta": 0.0}]),
+                   table,
+                   pd.DataFrame([{"step": "Cleaning", "baseline_f1": baseline_f1,
+                                  "new_f1": clean_f1, "delta": clean_f1 - baseline_f1}])],
                   ignore_index=True)
 table.to_csv(RESULTS_CSV, index=False)
 log(f"Updated {RESULTS_CSV.relative_to(ROOT)}")
@@ -189,11 +180,12 @@ add("Read the deltas with care: there is one model fit per row (fixed `random_st
     "(see below) and are not expected to move F1.")
 if len(old_baseline):
     add("")
-    add(f"`results/improvement_table.csv` already had a Baseline row with F1 = {old_baseline.iloc[0]:.4f}; "
-        f"this run's baseline is {baseline_f1:.4f} (difference {baseline_f1 - old_baseline.iloc[0]:+.4f}). "
-        "The Cleaning row uses this run's baseline, as asked. The difference is not caused by cleaning "
-        "(this baseline uses uncleaned data); a likely cause is different library versions or hardware "
-        "(below) from the original baseline run, but that was not checked.")
+    add(f"`results/improvement_table.csv` had a Baseline row with F1 = {old_baseline.iloc[0]:.4f} before this run "
+        f"(this run's baseline: {baseline_f1:.4f}, difference {baseline_f1 - old_baseline.iloc[0]:+.4f}). "
+        "This run rewrote both the Baseline and the Cleaning rows from this run's baseline, so they are comparable."
+        + (" The difference is not caused by cleaning (this baseline uses uncleaned data); a likely cause is a "
+           "different library version (see Environment), but that was not checked."
+           if round(baseline_f1, 4) != round(float(old_baseline.iloc[0]), 4) else ""))
 add("")
 
 add("## Rows changed per step", "")
@@ -220,7 +212,7 @@ add(f"### {STEP_LABEL['rename_sexual_assault']}", "",
                  ["Primary Type", "IUCR", "FBI Code", "Year"]), "")
 
 add(f"### {STEP_LABEL['normalize_location_description']}", "",
-    "Rule: single spaces, trimmed, and no spaces around `/`. 'OTHER' and 'OTHER (SPECIFY)' are untouched.", "")
+    "Rule: single spaces, trimmed, no spaces around `/` or `-`, plus 11 hand-mapped same-place pairs (below). 'OTHER' and 'OTHER (SPECIFY)' are untouched.", "")
 vc = df["Location Description"].value_counts()
 mapping = pd.Series({v: cleaning.normalize_location_text(v) for v in vc.index})
 variants = pd.DataFrame({"raw": vc.index, "normalized": mapping[vc.index].to_numpy(), "rows": vc.to_numpy()})
@@ -228,6 +220,12 @@ variants["n_variants"] = variants.groupby("normalized")["raw"].transform("size")
 variants["rank"] = variants.groupby("normalized")["rows"].rank(ascending=False, method="first")
 merged_rows = int(variants.loc[(variants["n_variants"] > 1) & (variants["rank"] > 1), "rows"].sum())
 changed_values = variants[variants["raw"] != variants["normalized"]]
+all_maps = changed_values.sort_values("raw")[["raw", "normalized", "rows"]]
+hand_maps = variants[variants["normalized"].isin(cleaning.LOCATION_PAIRS.values())
+                     & (variants["n_variants"] > 1)].sort_values(["normalized", "rows"], ascending=[True, False])
+log(f"Location Description: {len(all_maps)} values change; every mapping (raw -> normalized, rows in full table):")
+for _, r in all_maps.iterrows():
+    log(f"    {r['raw']!r} -> {r['normalized']!r}  ({r['rows']:,})")
 add(f"Distinct values: {len(vc)} -> {variants['normalized'].nunique()}. "
     f"{int(changed_values['rows'].sum()):,} rows (full table) get a new string, but most are just the majority spelling "
     f"relabelled (e.g. 'HOTEL / MOTEL'). Only {merged_rows:,} rows were in a rarer spelling that now joins another "
@@ -235,6 +233,11 @@ add(f"Distinct values: {len(vc)} -> {variants['normalized'].nunique()}. "
     "Spellings that were relabelled onto a spelling that already existed (full table; the surviving spelling is the 'normalized' column):", "",
     block(changed_values[changed_values["n_variants"] > 1].sort_values(["normalized", "rows"], ascending=[True, False])
           [["raw", "normalized", "rows"]]), "",
+    "Hand-mapped same-place pairs (`cleaning.LOCATION_PAIRS`, from results/cleaning/audit.md section 4f); "
+    "every spelling that now shares a category with another (full table):", "",
+    block(hand_maps[["raw", "normalized", "rows"]]), "",
+    f"Every value that changed ({len(all_maps)}):", "",
+    block(all_maps), "",
     "Example rows:", "",
     before_after(train_df, train_clean, masks["normalize_location_description"]["train"],
                  ["Location Description"]), "")

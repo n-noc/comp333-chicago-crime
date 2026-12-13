@@ -43,7 +43,7 @@ Defined in [src/cleaning.py](../../src/cleaning.py); row counts from [cleaning_r
 | # | Step | Train rows changed | Test rows changed |
 |---|---|---|---|
 | 1 | Rename CRIM SEXUAL ASSAULT to CRIMINAL SEXUAL ASSAULT | 59 | 18 |
-| 2 | Normalize Location Description (spacing and `/`) | 136,114 | 33,859 |
+| 2 | Normalize Location Description (spacing around `/` and `-`, plus 11 hand-mapped same-place pairs) | 178,612 | 44,497 |
 | 3 | Set bad coordinates (and their station distances) to NaN | 3 | 0 |
 | 4 | Ward 0 to NaN | 1,749 | 455 |
 | 5 | Set weather to NaN at exactly 00:00 and 12:00 | 80,450 | 20,097 |
@@ -70,14 +70,22 @@ Nothing is fitted. Steps 1-5 apply identically to train and test. Step 6 only dr
 
 | Run | Baseline F1 | Cleaned F1 | Delta |
 |---|---|---|---|
-| Seed 42 (`results/improvement_table.csv`) | 0.5615 | 0.5617 | +0.0002 |
-| 5 seeds, mean (`noise_check.md`) | 0.5605 | 0.5613 | +0.0007 |
+| Seed 42 (`results/improvement_table.csv`) | 0.5615 | 0.5619 | +0.0003 |
+| 5 seeds, mean (`noise_check.md`) | 0.5605 | 0.5614 | +0.0009 |
 
-The 5-seed gain of +0.0007 is within seed noise (baseline std about ±0.0012); see [noise_check.md](noise_check.md).
+Both deltas are within seed noise (baseline std about ±0.0012; the 5-seed mean delta is +0.00085 with a standard error of 0.00071, better than baseline in 3 of 5 seeds). The seed-42 delta (+0.0003) is smaller than the 5-seed mean and equally unconvincing. See [noise_check.md](noise_check.md).
 
 **Conclusion:** cleaning fixed correctness and a leak, not accuracy. Both LLMs predicted a modest effect.
 
 ## F. Open issues
 
-- The baseline is 0.5593 in the original table but 0.5615 in the cleaning run. This likely depends on the scikit-learn version, so rerun in Colab.
+- The Baseline row in `results/improvement_table.csv` used to say 0.5593; it is now rewritten from this run (0.5615). The difference probably comes from the scikit-learn version, but that was not checked, so rerun in Colab.
 - 2026 is a partial year.
+
+## Review fixes
+
+- **Audit rates are train-only.** `src/cleaning_audit.py` now computes every arrest-rate statistic on the train split only (including the type-mix baseline and the count of Case Numbers that disagree on Arrest). The LLM prompts used the full-table rates, so the models saw test labels in those numbers. Rates in the prompt vs train-only now: precip_mm missing 15.5% vs 15.44%; coordinates missing 13.8% vs 13.78% (type-mix 16.6% vs 16.59%); Location Description missing 0.24% vs 0.19% (type-mix 3.1% vs 3.10%); exactly 00:00 4.9% vs 4.98%; exactly 12:00 2.9% vs 2.84%; the 3 disagreeing Case Numbers are unchanged. **The only rate that moved by more than 0.5 points is Ward missing** (26.47% to 33.33%, from 34 rows to 27 train rows), which no prompt quoted and no step depends on. No conclusion changed.
+- **More Location Description mappings.** Step 2 now also removes spaces around `-`, and merges 11 same-place pairs from audit.md section 4f (`cleaning.LOCATION_PAIRS`): NURSING HOME/RETIREMENT HOME, POLICE FACILITY/VEH PARKING LOT, OTHER RAILROAD PROP/TRAIN DEPOT, RESIDENCE PORCH/HALLWAY, four SCHOOL, PUBLIC/PRIVATE spellings and two COLLEGE/UNIVERSITY spellings, and the two ride-share spellings (E.G., UBER, LYFT onto LYFT, UBER, ETC.). OTHER and OTHER (SPECIFY) stay separate. The full list of 60 changed values is in [cleaning_results.md](cleaning_results.md). Distinct values go from 183 to 156. This is why step 2 alone changed from 0.5609 to 0.5618 (seed 42).
+- **Validation split helper.** `make_validation_split(train_df, frac=0.2)` in `src/split_and_score.py` (stratified on Arrest, seed 42). Later stages should choose steps and features on validation and report the test F1 once. `select_features()` also moved there, so the baseline, cleaning and noise scripts share one copy.
+- **Improvement table.** `run_cleaning.py` now rewrites both the Baseline and Cleaning rows from the same run.
+- **LLM prompts used full-table rates.** The audit numbers pasted into both LLM prompts were computed on the full table (train and test together), not train only. The advice is still usable, since no recommendation depended on a rate that moved.

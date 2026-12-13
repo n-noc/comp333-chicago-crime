@@ -5,11 +5,9 @@ Run from the repo root:  python src/run_baseline.py
 from pathlib import Path
 
 import pandas as pd
-from pandas.api.types import is_object_dtype, is_string_dtype
-
 from split_and_score import (
     MAX_CATEGORIES, NEVER_FEATURES, ROOT, TARGET, TEST_IDS_CSV,
-    evaluate, load_integrated, load_split, make_split,
+    evaluate, load_integrated, load_split, make_split, select_features,
 )
 
 RESULTS_CSV = ROOT / "results" / "improvement_table.csv"
@@ -19,13 +17,7 @@ train_df, test_df = load_split(df) if TEST_IDS_CSV.exists() else make_split(df)
 
 # Text columns with too many categories can't use native categorical support,
 # so the model can't run with them as-is. Decided on train only.
-candidates = [c for c in df.columns if c not in NEVER_FEATURES]
-too_many = {
-    c: train_df[c].nunique()
-    for c in candidates
-    if (is_object_dtype(df[c]) or is_string_dtype(df[c])) and train_df[c].nunique() > MAX_CATEGORIES
-}
-features = [c for c in candidates if c not in too_many]
+features, too_many = select_features(train_df, df.columns)
 
 f1 = evaluate(train_df, test_df, features)
 

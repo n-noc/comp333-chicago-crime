@@ -11,12 +11,11 @@ import time
 import numpy as np
 import pandas as pd
 import sklearn
-from pandas.api.types import is_object_dtype, is_string_dtype
 
 import cleaning
 from split_and_score import (
-    ID_COL, MAX_CATEGORIES, NEVER_FEATURES, ROOT, TEST_IDS_CSV,
-    evaluate, load_integrated, load_split,
+    ID_COL, ROOT, TEST_IDS_CSV,
+    evaluate, load_integrated, load_split, select_features,
 )
 
 SEEDS = [0, 1, 2, 3, 4]
@@ -39,9 +38,7 @@ def log(msg):
 
 df = load_integrated()
 train_df, test_df = load_split(df)
-candidates = [c for c in df.columns if c not in NEVER_FEATURES]
-features = [c for c in candidates
-            if not ((is_object_dtype(df[c]) or is_string_dtype(df[c])) and train_df[c].nunique() > MAX_CATEGORIES)]
+features, _ = select_features(train_df, df.columns)
 assert len(features) == 23, features
 test_ids = pd.read_csv(TEST_IDS_CSV)["id"]
 
