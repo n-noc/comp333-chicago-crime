@@ -26,3 +26,14 @@ Prompts and LLM responses are in `prompts/<stage>/<llm>/`, and each stage's evid
 
 ## Final project
 Team confirmation of LLM versions, the Colab link, presenters and model evaluation results is pending. Save prompts and responses organized by stage and model. Use the same held-out test records and F1 definition across comparisons.
+
+## Transformation stage (Person 3)
+Categorical, numerical and time features, built on top of the cleaning stage: time features from Date, codes as categories, cross-fitted target and frequency encoding of IUCR, Description, Block and Beat, and a few derived features. Two extra runs check common LLM advice (log + scaling, sin/cos time).
+
+Run from the repository root (needs data/crimes_integrated.csv):
+
+```bash
+python -B src/run_transformation.py
+```
+
+This writes results/transformation/transformation_results.md and results/transformation/features.txt and adds a Transformation row to results/improvement_table.csv. Write-up and two-LLM comparison: results/transformation/README.md. Prompts and responses: prompts/transformation/. Colab: notebooks/transformation.ipynb. Unit tests: `python -m pytest -q tests`.
