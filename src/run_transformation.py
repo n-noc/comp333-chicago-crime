@@ -190,14 +190,13 @@ if not all(ok for _, ok, _ in checks):
 args.out_dir.mkdir(parents=True, exist_ok=True)
 (args.out_dir / "features.txt").write_text("\n".join(features) + "\n", encoding="utf-8")
 
-table = pd.read_csv(args.table) if args.table.exists() else pd.DataFrame(
-    columns=["step", "baseline_f1", "new_f1", "delta"])
-table = table[table["step"] != "Transformation"]
-table = pd.concat([table, pd.DataFrame([{"step": "Transformation", "baseline_f1": f1["baseline"],
-                                         "new_f1": f1["all"], "delta": f1["all"] - f1["baseline"]}])],
-                  ignore_index=True)
+# Edit the CSV as text so other stages' rows keep their exact digits.
+lines = args.table.read_text(encoding="utf-8").splitlines() if args.table.exists() else []
+lines = [ln for ln in lines if ln and not ln.startswith("Transformation,")] or ["step,baseline_f1,new_f1,delta"]
+b, n = float(f1['baseline']), float(f1['all'])
+lines.append(f"Transformation,{b!r},{n!r},{n - b!r}")
 args.table.parent.mkdir(parents=True, exist_ok=True)
-table.to_csv(args.table, index=False)
+args.table.write_text("\n".join(lines) + "\n", encoding="utf-8")
 log(f"Updated {args.table}")
 
 out = []
