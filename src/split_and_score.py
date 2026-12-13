@@ -29,10 +29,7 @@ SEED = 42
 TEST_SIZE = 0.2
 
 ROOT = Path(__file__).resolve().parents[1]
-# Part C's integrated table: data/ normally, notebooks/data/ where PR #1's notebook writes it.
-_INTEGRATED_CANDIDATES = [ROOT / "data" / "crimes_integrated.csv",
-                          ROOT / "notebooks" / "data" / "crimes_integrated.csv"]
-INTEGRATED_CSV = next((p for p in _INTEGRATED_CANDIDATES if p.exists()), _INTEGRATED_CANDIDATES[0])
+INTEGRATED_CSV = ROOT / "data" / "crimes_integrated.csv"
 TEST_IDS_CSV = ROOT / "data" / "test_ids.csv"
 
 TARGET = "Arrest"
