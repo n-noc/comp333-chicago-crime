@@ -1,0 +1,126 @@
+CELL 1 — execution 1
+
+crimes      1,618,004 rows x  22 cols
+census             77 rows x 181 cols
+ca lookup          77 rows x   2 cols
+stations           23 rows x  15 cols
+weather        91,154 rows x 125 cols
+July: coldest hour 4 | warmest hour 14 (LST)
+
+match rates:
+	census : 99.8553%
+	station: 99.8600%
+	weather: 99.5619% | unmatched rows: 7089
+		unmatched weather: 1,074 are after the last NOAA hour; 6,015 fall in hours NOAA has no reading
+		unmatched census rows = community area missing/0: 2341
+       dist_own_station_km  dist_nearest_station_km
+count           1592126.00               1592126.00
+mean                  2.30                     2.03
+std                   1.61                     1.42
+min                   0.00                     0.00
+25%                   1.30                     1.26
+50%                   2.06                     1.89
+75%                   3.06                     2.54
+max                 679.18                   661.70
+nearest station is NOT the crime's own district station: 25.1%
+crimes > 30 km from every station (bad coordinates, handled in section D): 2
+               ID                  Block   Latitude  Longitude  dist_nearest_station_km
+1013680  12852880  0000X E CONGRESS PKWY  36.619446 -91.686566               661.701678
+1017226  12848210  001XX W CONGRESS PKWY  36.619446 -91.686566               661.701678
+Integration reconstructed for validation.
+
+CELL 3 — execution 2
+
+Rows: 1,618,004 | saved columns: 32
+PASS: IDs, row counts and arrest labels agree.
+Arrest
+False    1392421
+True      225583
+Name: count, dtype: int64
+Rows in shared cases: 394 | shared cases: 184
+
+CELL 5 — execution 3
+
+
+ CMAP
+Null lookup keys: 0
+Key matches: 1615663 | rate: 99.8553%
+Missing crime keys: 2341
+Populated unmatched keys: 0
+Matched rows missing measurements: {'MEDINC': 0}
+
+ stations
+Null lookup keys: 0
+Key matches: 1615738 | rate: 99.8600%
+Missing crime keys: 0
+Populated unmatched keys: 2266
+Matched rows missing measurements: {'Station Lat': 0, 'Station Lon': 0}
+
+ weather
+Null lookup keys: 0
+Key matches: 1610915 | rate: 99.5619%
+Missing crime keys: 0
+Populated unmatched keys: 7089
+Matched rows missing measurements: {'temp_c': 0, 'precip_mm': 232303}
+
+Unmatched station districts:
+District
+61    2168
+31      98
+Name: count, dtype: int64
+
+CELL 7 — execution 4
+
+infinite own distances                      0
+infinite nearest distances                  0
+negative finite distances                   0
+finite own without finite nearest           0
+nearest exceeds own                         0
+nearest distance and district disagree      0
+finite distance with invalid coordinates    0
+
+Records over 30 km from every station: 2
+      ID                 Block  Latitude  Longitude  dist_nearest_station_km
+12852880 0000X E CONGRESS PKWY 36.619446 -91.686566               661.701678
+12848210 001XX W CONGRESS PKWY 36.619446 -91.686566               661.701678
+
+CELL 9 — execution 5
+
+Report types:
+REPORT_TYPE
+FM-15     59746
+FM-16     14852
+FM-12     13978
+SOD        2489
+SOM          82
+FM94_1        7
+Name: count, dtype: int64
+Duplicate station/time/report keys: 4
+Weather hours: 2020-01-01 00:00:00 to 2026-10-26 06:00:00
+Absent keys before coverage: 0
+Absent keys after coverage: 1074
+Absent keys within coverage: 6015
+Ambiguous fall-back rows: 293
+Nonexistent spring-forward rows: 4
+Observation minutes:
+DATE
+51    59546
+49     1768
+41      331
+39      312
+42      306
+44      303
+26      285
+40      282
+Name: count, dtype: int64
+Parsed weather ranges (units still require verification):
+      temp_c  precip_mm
+0.00   -23.9        0.0
+0.01   -14.4        0.0
+0.50    11.1        0.0
+0.99    31.7        4.8
+1.00    37.8       49.5
+HourlyDryBulbTemperature suspect suffix: 0 trace: 0 missing: 25
+HourlyPrecipitation suspect suffix: 0 trace: 9014 missing: 15796
+
+Validation run complete. Documentation checks and model effects remain pending.

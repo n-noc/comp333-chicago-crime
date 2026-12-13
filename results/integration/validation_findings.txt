@@ -1,0 +1,44 @@
+INTEGRATION VALIDATION — 2026-11-29
+
+WHAT I RAN
+I reran the original integration notebook and ran integration_validation.ipynb against the local project files. I saved the printed validation output separately as validation_output.txt. All five validation code cells completed without errors.
+
+MEASURED FINDINGS
+- The integration retained 1,618,004 unique, nonmissing crime IDs. The saved export has 32 columns. Arrest labels agreed between the input, reconstructed integration and saved export: 225,583 True and 1,392,421 False.
+- There are 394 records sharing 184 nonmissing case numbers. I retain ID as the row identifier. Split design for related cases belongs to modeling.
+- The three right-hand join keys were unique and nonmissing. Many-to-one validation passed for each join with no row multiplication.
+- CMAP matched 1,615,663 crimes (99.8553%). The remaining 2,341 had missing community-area keys. No populated community-area key was unmatched and no matched median income was missing.
+- Stations matched 1,615,738 crimes (99.8600%). All 2,266 unmatched records had populated district keys: 2,168 in district 61 and 98 in district 31. Neither matched station-coordinate field was missing.
+- Weather matched 1,610,915 crime-hour keys (99.5619%). The 7,089 missing weather keys comprise 1,074 crimes after coverage and 6,015 within coverage gaps, with none before coverage. There were zero matched rows with missing temperature.
+- There were 232,303 matched crime rows with missing precipitation. Together with the 7,089 absent weather keys, this explains 239,392 missing precipitation values. Weather-key coverage does not measure precipitation availability.
+- All printed distance consistency failure counts were zero, including infinite/negative distances, nearest exceeding own, and disagreement between nearest distance and district availability. Global latitude/longitude bounds do not establish that a location is in Chicago.
+- Two records, IDs 12852880 and 12848210, remain 661.701678 km from the nearest listed station. Their geographic cleanup is handled in data preparation.
+- Under the existing Chicago-wall-time assumption, 293 crime timestamps are ambiguous at fall-back and 4 are nonexistent at spring-forward. These counts identify cases needing an explicit policy; they do not establish the correct interpretation of each timestamp.
+- Weather contains 59,746 FM-15 and 14,852 FM-16 reports. The routine observations are mostly stamped at minute 51. Same-hour flooring can attach an observation later than the incident time. Whether that violates the prediction cutoff also depends on the unavailable report timestamp and publication timing.
+
+ADDITIONAL WEATHER DUPLICATE INSPECTION
+I read all seven weather files and selected duplicated (STATION, DATE, REPORT_TYPE) keys with keep=False. Four rows beyond the first share those keys, producing four pairs (eight rows). None of the full rows are exact duplicates when the filename is excluded.
+- 2024-03-09 20:51 FM-15: both temperatures 1.7, both precipitation 0.0.
+- 2024-11-03 01:51 FM-15: both temperatures 10.6, both precipitation 0.0.
+- 2025-03-08 20:51 FM-15: temperatures differ, 6.1 versus 5.6; both precipitation 0.0.
+- 2025-11-02 01:51 FM-15: both temperatures 5.6, both precipitation missing.
+Other fields differ even in pairs agreeing on the selected measurements. I will not delete records solely because these three key fields repeat without investigating source metadata and a defensible report-selection rule.
+
+DOCUMENTATION CHECK
+NOAA's LCDv2 documentation, pages 2–4, states that bulk station-year CSVs use metric units. The field table identifies HourlyDryBulbTemperature in Celsius and HourlyPrecipitation in millimetres. The documented filename pattern and GHCN station identifier match our LCD_USW00094846_year.csv files. This supports the existing metric interpretation. Claude's original blanket Fahrenheit/inches statement is inappropriate for these bulk LCDv2 files. Custom-order files can use either unit system, so retaining download provenance is still necessary.
+Source: https://www.ncei.noaa.gov/oa/local-climatological-data/v2/doc/lcdv2_DOCUMENTATION.pdf
+Product page: https://www.ncei.noaa.gov/products/land-based-station/local-climatological-data
+
+The documentation explicitly states Local Standard Time without daylight saving for PDF forms. I have not yet established that this wording unambiguously applies to the DATE field in our station-year CSVs, or independently verified the crime timestamp semantics. Those timing questions remain open. I will not treat the July temperature pattern alone as proof.
+
+MY DECISIONS AND TWO-MODEL COMPARISON
+Both models recommended join-cardinality checks, separate match and measurement accounting, geographic checks, and verification of time conventions. I used those checks and corrected the suggested distance checks to compare finite values and exclude pre-existing missing dates from DST counts. The assertions improved verification without changing integration values.
+The measured data support the original saved temperature and median-income match rates in this export, although the original proxy method would not reliably distinguish missing measurements in another export. Precipitation demonstrates why that distinction matters.
+ChatGPT left weather units uncertain in its awareness response. Claude asserted imperial units, then qualified that claim after inspecting the notebook. I used NOAA documentation to assess the claim rather than selecting whichever model sounded more confident.
+I retain the current integration as the reference version while documenting the unresolved timing and duplicate-report questions. No revised integration output or F1 comparison has been produced by these validation steps. Model scores remain the modeling teammate's measurement task.
+
+REMAINING WORK
+Verify CSV timestamp conventions and crime Date semantics, source download provenance, precipitation accumulation/trace rules, and duplicate-report source differences before changing weather alignment or aggregation. Validate the CMAP crosswalk and labour-force semantics and assess source vintages. Document the final agreed integration decisions and prepare slides.
+
+WEATHER FOLLOW-UP COMPLETED
+I completed an additional documentation and raw-METAR clock audit. See weather_documentation_check.txt and the reproducible weather_timing_audit.py script. NOAA supports treating precipitation blanks as missing. The clock audit identifies 68 parsed reports inconsistent with UTC-minus-6 and differing UTC remarks in the repeated keys. I retain the reference integration with these limitations; a corrected weather variant and any F1 effects remain pending.

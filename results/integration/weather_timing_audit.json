@@ -1,0 +1,14 @@
+{
+  "hourly_reports": 74598,
+  "parsed_KORD_METAR_or_SPECI_remarks": 61844,
+  "unparsed_remarks": 12754,
+  "UTC_minus_CSV_clock_minutes_modulo_24h": {
+    "360": 61776,
+    "420": 40,
+    "300": 28
+  },
+  "rows_disagreeing_with_fixed_UTC_minus_6_clock": 68,
+  "duplicate_key_surplus_rows": 4,
+  "full_row_duplicates_excluding_source_filename": 0,
+  "limitation": "Clock comparison only, modulo 24 hours. This does not reconstruct full UTC dates, prove publication availability, or cover remarks that did not parse."
+}

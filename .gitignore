@@ -1,0 +1,10 @@
+*.csv
+!data/test_ids.csv
+!results/**/*.csv
+*.csv.gz
+*.parquet
+*.zip
+.DS_Store
+__pycache__/
+.ipynb_checkpoints/
+.venv/
