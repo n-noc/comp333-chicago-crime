@@ -1,4 +1,6 @@
 *.csv
+!data/test_ids.csv
+!results/**/*.csv
 *.csv.gz
 *.parquet
 *.zip

@@ -3,7 +3,7 @@ Platform: chatgpt
 Selected model and version: GPT-6.2 Sol
 Date recorded: 2026-11-29
 Date of exchange: 2026-11-29
-Settings and tools enabled: Light thinking, based on my recorded model selection; confirm this setting was unchanged for this exchange. Tool use not yet checked.
+Settings and tools enabled: Light thinking (recorded model selection; not re-confirmed for this exchange). Tool use was not recorded.
 Files or data supplied: data_integration.ipynb; no CSV files supplied.
 
 PROMPT

@@ -3,7 +3,7 @@ import json
 import pandas as pd
 
 repo = Path(__file__).resolve().parents[2]
-files = sorted((repo/'notebooks/data/weather').glob('*.csv'))
+files = sorted((repo/'data/weather').glob('*.csv'))
 weather = pd.concat([pd.read_csv(p, low_memory=False).assign(source_file=p.name) for p in files], ignore_index=True)
 hourly_reports = weather[weather['REPORT_TYPE'].str.strip().isin(['FM-15','FM-16'])].copy()
 parts = hourly_reports['REM'].str.extract(r'\b(?:METAR|SPECI)\s+KORD\s+(\d{2})(\d{2})(\d{2})Z\b')

@@ -26,17 +26,14 @@ The City's published Date description identifies when an incident occurred and n
 Source: https://data.cityofchicago.org/Public-Safety/Crimes-2001-to-Present/ijzp-q8t2
 
 FINAL INTEGRATION HANDOFF
-Reference inputs: the original downloaded crime, CMAP, station and seven NOAA files in notebooks/data/.
-Reference output: notebooks/data/crimes_integrated.csv, reproduced by notebooks/data_integration.ipynb.
+Reference inputs: the original downloaded crime, CMAP, station and seven NOAA files in the root data/ folder.
+Reference output: data/crimes_integrated.csv, reproduced by notebooks/data_integration.ipynb.
 Row key: ID. Case Number repeats for 184 cases across 394 rows.
 Validation: notebooks/integration_validation.ipynb and results/integration/validation_output.txt.
 
 The reference is a reproducible retrospective integrated table. Weather clock exceptions, ambiguous incident times and source vintages limit claims about historical availability at report time. A corrected weather version would need full timestamp reconstruction, validated source conventions and a defined observation-selection rule. Keep any such variant separately and compare it on the same IDs.
 
 The cleaning teammate owns missing-value treatment and the two geographic anomalies. The transformation/feature-selection teammates own derived modeling features and retained predictors. The modeling teammate owns the fixed split, model training and F1 comparisons. My Task 1 work supplies the reference data, verification evidence and integration limitations.
-
-REMAINING TASK 1 PACKAGING
-Prepare my slide content, review the experiment metadata placeholders, then commit and push the task1-integration branch for team review. The saved files are local until committed and pushed.
 
 DOCUMENTATION
 https://www.ncei.noaa.gov/oa/local-climatological-data/v2/doc/lcdv2_DOCUMENTATION.pdf

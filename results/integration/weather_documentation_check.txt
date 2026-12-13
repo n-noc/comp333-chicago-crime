@@ -25,7 +25,7 @@ HANDOFF
 The modeling teammate can use the current reference to build the reproducible baseline, while recording the timing limitation and avoiding a claim that all weather was available at report time. Any corrected weather variant must use the same evaluation IDs and modeling protocol. F1 effects remain unmeasured. The cleaning/transformation teammates should preserve missing precipitation and consider a trace flag. The crime Date/report-time interpretation still needs independent confirmation.
 
 REPRODUCIBLE FILES
-Run python results/integration/weather_timing_audit.py from the repository. It reads notebooks/data/weather and saves weather_timing_audit.json and weather_duplicate_details.json. The JSON includes the limitations and raw remarks for repeated keys.
+Run python results/integration/weather_timing_audit.py from the repository. It reads data/weather and saves weather_timing_audit.json and weather_duplicate_details.json. The JSON includes the limitations and raw remarks for repeated keys.
 
 SOURCES
 NOAA LCDv2 documentation, pages 2–4 and 11–12:
