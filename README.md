@@ -41,3 +41,22 @@ python -B src/run_transformation.py
 ```
 
 The first makes every decision on a validation split of the training rows (our groups, two checks of common LLM advice, and every LLM suggestion that differs from ours) and writes results/transformation/llm_checks.md. The second scores baseline, cleaned and the final transformation on the test set, runs the leakage checks, writes results/transformation/transformation_results.md and features.txt, and adds a Transformation row to results/improvement_table.csv. Write-up and two-LLM comparison: results/transformation/README.md. Prompts and responses: prompts/transformation/. Colab: notebooks/transformation.ipynb. Unit tests: `python -m pytest -q tests`.
+
+## Feature selection and final verification (Person 4)
+Feature selection keeps all 40 transformation features: an 11-feature set came within model-seed noise on one validation split but not on a second, so nothing was removed (test F1 0.6381, unchanged). The final verification checks labels, leakage, weather, IUCR, results over time and reproducibility; all 14 checks pass. Decisions: results/verification/task4_decisions.md.
+
+Run from the repository root (needs data/crimes_integrated.csv), in this order:
+
+```bash
+python -B src/feature_selection.py
+```
+
+```bash
+python -B src/feature_selection.py --final
+```
+
+```bash
+python -B src/verification.py
+```
+
+The first makes every selection decision on validation splits and writes results/feature_selection/selection.md and selected_features.txt. The second scores the frozen selection on the test set once and adds a Feature selection row to results/improvement_table.csv. The third runs the final checks and writes results/verification/verification_results.md. The two-LLM comparison (`python -u -B src/gpt_feature_selection.py`, then `python -B src/compare_selections.py`) and the write-up are in results/feature_selection/README.md; the verification findings are in results/verification/README.md. Prompts and responses: prompts/feature_selection/ and prompts/verification/.
