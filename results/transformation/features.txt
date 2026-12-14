@@ -30,7 +30,6 @@ time_exact_midnight
 time_exact_noon
 minute_is_zero
 first_of_month_midnight
-te_IUCR
 te_Description
 te_Block
 te_Beat
@@ -38,8 +37,4 @@ freq_IUCR
 freq_Description
 freq_Block
 freq_Beat
-station_mismatch
-dist_own_minus_nearest
-coord_sum
-coord_diff
-block_unknown
+IUCR_cat
