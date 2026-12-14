@@ -31,7 +31,7 @@ def split():
 def test_inputs_untouched_and_rows_kept(split):
     train, test = split
     before_tr, before_te = train.copy(), test.copy()
-    tr, te, feats, _ = T.transform(train, test, BASE)
+    tr, te, feats, _ = T.transform(train, test, BASE, groups=T.ALL_GROUPS)
     pd.testing.assert_frame_equal(train, before_tr)
     pd.testing.assert_frame_equal(test, before_te)
     assert tr.index.equals(train.index) and te.index.equals(test.index)
@@ -93,8 +93,8 @@ def test_unseen_values_get_zero_frequency(split):
 
 def test_deterministic(split):
     train, test = split
-    a = T.transform(train, test, BASE)
-    b = T.transform(train, test, BASE)
+    a = T.transform(train, test, BASE, groups=T.ALL_GROUPS)
+    b = T.transform(train, test, BASE, groups=T.ALL_GROUPS)
     pd.testing.assert_frame_equal(a[0][a[2]], b[0][b[2]])
     pd.testing.assert_frame_equal(a[1][a[2]], b[1][b[2]])
 

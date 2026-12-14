@@ -28,12 +28,16 @@ Prompts and LLM responses are in `prompts/<stage>/<llm>/`, and each stage's evid
 Team confirmation of LLM versions, the Colab link, presenters and model evaluation results is pending. Save prompts and responses organized by stage and model. Use the same held-out test records and F1 definition across comparisons.
 
 ## Transformation stage (Person 3)
-Categorical, numerical and time features, built on top of the cleaning stage: time features from Date, codes as categories, cross-fitted target and frequency encoding of IUCR, Description, Block and Beat, and a few derived features. Two extra runs check common LLM advice (log + scaling, sin/cos time).
+Time features from Date and cross-fitted target + frequency encoding of IUCR, Description, Block and Beat, on top of the cleaning stage. Four groups were tested; the two that did not beat the cleaned data by more than model-seed noise on a validation split (codes as categories, derived features) were left out.
 
-Run from the repository root (needs data/crimes_integrated.csv):
+Run from the repository root (needs data/crimes_integrated.csv), in this order:
+
+```bash
+python -B src/transformation_llm_checks.py
+```
 
 ```bash
 python -B src/run_transformation.py
 ```
 
-This writes results/transformation/transformation_results.md and results/transformation/features.txt and adds a Transformation row to results/improvement_table.csv. Write-up and two-LLM comparison: results/transformation/README.md. The LLMs' other suggestions are tested on a validation split with `python -B src/transformation_llm_checks.py`. Prompts and responses: prompts/transformation/. Colab: notebooks/transformation.ipynb. Unit tests: `python -m pytest -q tests`.
+The first makes every decision on a validation split of the training rows (our groups, two checks of common LLM advice, and every LLM suggestion that differs from ours) and writes results/transformation/llm_checks.md. The second scores baseline, cleaned and the final transformation on the test set, runs the leakage checks, writes results/transformation/transformation_results.md and features.txt, and adds a Transformation row to results/improvement_table.csv. Write-up and two-LLM comparison: results/transformation/README.md. Prompts and responses: prompts/transformation/. Colab: notebooks/transformation.ipynb. Unit tests: `python -m pytest -q tests`.

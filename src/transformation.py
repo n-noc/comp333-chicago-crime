@@ -43,7 +43,7 @@ ALL_GROUPS = GROUPS + CHECK_GROUPS
 # The groups kept in the pipeline, chosen on the VALIDATION split by
 # src/transformation_llm_checks.py (a group stays only if it beats the cleaned data by more
 # than model-seed noise). That script stops with an error if this list disagrees with it.
-FINAL_GROUPS = list(GROUPS)
+FINAL_GROUPS = ["time_features", "high_cardinality_encoding"]
 
 GROUP_LABELS = {
     "time_features": "T1. Time features from Date",
