@@ -256,7 +256,9 @@ if __name__ == "__main__":
         ref = score(kept, fit_c, val_c, base)
         ref_seeds = [score(kept, fit_c, val_c, base, seed=s) for s in NOISE_SEEDS]
     sd = float(np.std([ref] + ref_seeds, ddof=1))
-    threshold = max(2 * sd, 0.001)
+    # One threshold for every decision in B and C: the larger of the two noise estimates
+    # (4 refits each are few, and 18 suggestions are tested, so we take the cautious one).
+    threshold = max(2 * sd, thr_a, 0.001)
     log(f"Kept {kept}: F1 {ref:.4f}, seed sd {sd:.4f}, threshold {threshold:.4f}")
 
     # ---------------------------------------------------------- B. check groups
@@ -331,8 +333,9 @@ if __name__ == "__main__":
         "## C. The LLMs' suggestions that differ from ours, on top of the kept set",
         "",
         f"Each row changes one thing. A suggestion is adopted only if it beats our set by more than "
-        f"{threshold:.4f} (twice the seed standard deviation of our set, at least 0.001); 'worse' means it "
-        "loses by more than that.",
+        f"{threshold:.4f}: the larger of the two noise thresholds (part A: {thr_a:.4f}; refits of the kept "
+        f"set: {max(2 * sd, 0.001):.4f}), because each comes from only four refits and 18 suggestions are "
+        "tested. 'worse' means it loses by more than that.",
         "",
         table(res, ["suggestion", "from", "F1", "delta", "verdict"]),
         "",
