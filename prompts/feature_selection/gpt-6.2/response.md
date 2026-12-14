@@ -1,3 +1,14 @@
+# Feature selection stage: GPT-6.2
+
+Model (exact name shown in the app): GPT-6.2, normal thinking effort
+Date: 2026-12-14
+New chat, no earlier project context: yes
+
+Prompt: `prompts/feature_selection/prompts.md`, sent unchanged. The code from this answer is saved
+unedited in `feature_selection.py` next to this file.
+
+## Response (pasted unedited)
+
 # Feature selection recommendation
 
 ## 1. Repository files successfully opened

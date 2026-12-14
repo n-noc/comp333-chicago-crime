@@ -1,3 +1,14 @@
+# Feature selection stage: Claude Opus 5.5
+
+Model (exact name shown in the app): Claude Opus 5.5, Extra thinking effort
+Date: 2026-12-14
+New chat, no earlier project context: yes
+
+Prompt: `prompts/feature_selection/prompts.md`, sent unchanged. The code from this answer is saved
+unedited in `feature_selection.py` next to this file.
+
+## Response (pasted unedited)
+
 I'll read the repository first, then write up the recommendation.
 
 **Files I opened** (from a clone of the repo):
