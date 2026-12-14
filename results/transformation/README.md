@@ -26,8 +26,9 @@ The same prompt went to both LLMs, each in a new chat (`prompts/transformation/p
 prompt 1): Claude Sonnet 5.5 and GPT-6.2. It gave the 32 columns and their types, the model
 (HistGradientBoosting with native categories, at most 255 per feature), the baseline and cleaned
 F1, and asked for categorical, numerical and time transformations with reasons, leakage risks, a
-way to check each one, and what would **not** help. Prompt 2 (a review of our code and results) is
-in `prompts.md`; the answers go in the response files.
+way to check each one, and what would **not** help. Prompt 2 then gave each LLM our code, the
+validation decisions and the test F1, and asked for a review (section 6). Claude got it in the
+same chat; GPT-6.2 in a new chat that starts with its own first answer (that chat was lost).
 
 GPT-6.2's answer lost the line breaks in its code blocks when it was copied out of the app, and
 three blocks are cut off part-way; the chat is no longer available. We use only what its text and
@@ -166,7 +167,9 @@ From `transformation_results.md` (real data, saved test split, model seed 42):
 | Cleaned only (input to this stage) | 0.5619 | +0.0003 | |
 | Cleaned + T1, T3, L1 (Transformation) | 0.6381 | +0.0766 | +0.0762 |
 
-With model seeds 0, 1 and 2 the gain over the cleaned data is +0.0760, +0.0751 and +0.0759 (mean +0.0757, standard deviation 0.0005), so the improvement is far larger than model-seed noise. All verification checks passed. `results/improvement_table.csv` has the same
+With model seeds 0, 1 and 2 the gain over the cleaned data is +0.0760, +0.0751 and +0.0759 (mean +0.0757, standard deviation 0.0005), so the improvement is far larger than model-seed noise. Seed 42 (the team's default, used for the table) happens to be the highest of
+the four transformed runs; over seeds 42, 0, 1 and 2 the mean test F1 is 0.6371 and the mean gain
+over cleaned +0.0758. All verification checks passed. `results/improvement_table.csv` has the same
 Transformation row, after the Baseline and Cleaning rows.
 
 Notes:
@@ -192,3 +195,20 @@ Did using two LLMs help? **Yes, for the checks and for one real improvement.**
   category, which **both** recommended. We adopted it.
 - The most useful advice was about process: both said not to decide on the test set, which is why
   every decision here is made on a validation split.
+
+## 6. What the LLMs said about our code (prompt 2)
+
+Both found no path from the target or the test labels into the features. Their other points, and
+what we did (checks run on the validation split, never the test set):
+
+| Point | From | What we found / did |
+|---|---|---|
+| `IUCR_cat` is an object column, so `from_dtype` may not treat it as a category | both (both said they could not see `split_and_score.py`) | Already handled: `evaluate()` turns every text column into a pandas `Categorical` with the categories from train, applied unchanged to test. Comment in `top_categories` corrected to say so |
+| Add an explicit deny-list (ID, Case Number, Updated On, Arrest, Date, hour_lst) | both | **Added** to `transform()` and its final check. `evaluate()` already rejected the first four |
+| Rows of the same case split across folds or train/test | Claude | Checked: 210 duplicate Case Number rows in 1.6M; 67 test rows share a Case Number with train (0.02%). Too few to matter |
+| Target encoding may add nothing beyond the frequency columns | Claude | Tested: removing all `te_` columns costs **−0.0057** (seeds −0.0054 to −0.0059), so it stays. Removing the `freq_` columns costs −0.0008 (within noise): left to feature selection |
+| Train frequency counts include the row itself (off by one vs test) | Claude | Not changed: a count of 1 vs 0 only matters for values seen once, and the frequency columns as a whole are within noise (row above) |
+| The headline test F1 is the best of four seeds | both | Correct; section 5 now also gives the four-seed mean (0.6371, gain +0.0758) |
+| Random splits measure interpolation; check forward in time; IUCR is partly outcome-defined for police-initiated offences | both | Agreed; handed to final verification (Person 4) together with the weather-timing point |
+| `first_of_month_midnight`, `minute_is_zero` may be data-entry artifacts | GPT | Label-free, so no leakage; their value is left to feature selection |
+

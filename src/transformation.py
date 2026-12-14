@@ -36,6 +36,9 @@ TARGET = "Arrest"
 SEED = 42
 MAX_CATEGORIES = 255          # same limit as split_and_score.py
 MISSING = "__MISSING__"
+# Never model inputs: the target, identifiers, the update time, and the raw columns that the
+# transformation replaces (Date -> time features; hour_lst is only the weather join key).
+FORBIDDEN_FEATURES = {"Arrest", "ID", "Case Number", "Updated On", "Date", "hour_lst"}
 
 GROUPS = ["time_features", "codes_as_categories", "high_cardinality_encoding", "derived_features"]
 # Changes suggested by the LLMs that beat our own groups on the validation split.
@@ -178,7 +181,10 @@ class HighCardinalityEncoder:
 # ---------------------------------------------------------------- top-k category
 def top_categories(train_s, test_s, k=TOP_K):
     """The k most frequent training values stay; every other value (also unseen ones in test)
-    becomes OTHER; missing stays missing. Returns object columns for native categorical splits."""
+    becomes OTHER; missing stays missing. Returns object columns: the shared evaluate()
+    (split_and_score._to_model_frame) turns them into pandas Categorical with the categories
+    learned from train, applied unchanged to test, which is what categorical_features="from_dtype"
+    needs."""
     keep = set(train_s.astype("string").value_counts().head(k).index)
 
     def apply(s):
@@ -239,8 +245,9 @@ def transform(train_df, test_df, base_features, groups=None, seed=SEED):
         raise ValueError("cyclical_time adds to time_features; include both")
     if "iucr_category" in groups and "high_cardinality_encoding" not in groups:
         raise ValueError("iucr_category replaces te_IUCR from high_cardinality_encoding; include both")
-    if TARGET in base_features:
-        raise ValueError(f"{TARGET} cannot be a feature")
+    bad = FORBIDDEN_FEATURES & set(base_features)
+    if bad:
+        raise ValueError(f"these columns can never be features: {sorted(bad)}")
 
     train_out, test_out = train_df.copy(), test_df.copy()
     features = list(base_features)
@@ -301,6 +308,8 @@ def _check(train_in, test_in, train_out, test_out, features):
             raise AssertionError(f"{name}: Arrest changed")
     if len(set(features)) != len(features):
         raise AssertionError("duplicate feature names")
+    if FORBIDDEN_FEATURES & set(features):
+        raise AssertionError(f"forbidden features: {sorted(FORBIDDEN_FEATURES & set(features))}")
     for c in features:
         s = train_out[c]
         if (pd.api.types.is_object_dtype(s) or pd.api.types.is_string_dtype(s)) \
