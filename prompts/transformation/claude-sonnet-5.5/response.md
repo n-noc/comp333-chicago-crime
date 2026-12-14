@@ -180,6 +180,66 @@ Evaluating it
 
 ## Prompt 2: review of our implementation
 
+Sent: version A of prompt 2 (`prompts.md`), in the **same chat** as prompt 1. Date: 2026-12-14. The message included `src/transformation.py`, `llm_checks.md` and the test F1 table, as the prompt lists.
+
 ### Response (pasted unedited)
 
-_paste the full response here_
+---
+
+The code has no direct path from the test labels, or from the target, into the features. The two things I'd act on are the hidden-duplicate check in section 1 and the freq-versus-target-encoding question in section 3.
+
+## 1. Leakage
+
+I found no direct leak:
+- Every fitted object (the encoder, the train counts, the top-254 vocabulary) is fitted on train only. `transform()` never reads `Arrest` from the frame it transforms.
+- The target encoding is cross-fitted on train rows.
+- The group selection ran on a split of the training rows, and the test set was used for three runs only.
+- `_check` verifies that `Arrest` and the row order are unchanged.
+
+Three weaker risks remain. None is a bug in the code.
+
+- **Duplicates and same-incident rows.** The target encoding's 5 folds, and the train/test split, are row-random. If one incident or case produces several rows, a sibling row in another fold or in train carries the label. That inflates the out-of-fold encodings and the test F1 alike. Check `df["Case Number"].duplicated().sum()`, and look at how many Case Numbers span train and test. If there are many, build the TE folds and the split with `GroupKFold` on Case Number.
+- **Time and cluster dependence.** Block counts and target encodings use rows from the future and from the same day, such as a sweep that produced 30 arrests on one block. Both the validation split and the test set are random splits, so they share this advantage. Your numbers measure interpolation. Re-run the final comparison once on a chronological holdout, for example training on 2020 to mid-2026 and testing on the last months. Do this before you claim forward-looking performance.
+- **Outcome-defined features.** For police-initiated offences, IUCR and Description are often recorded because of the arrest. Examples are retail theft, narcotics and weapons possession. This is not a code leak, but it matters for item 4.
+
+I'd also add a deny-list to `_check`. At the moment only `Arrest` is blocked by name. `Date`, `Case Number` and `Updated On` are caught indirectly by the cardinality test, but a numeric `ID` would pass silently.
+
+```python
+FORBIDDEN = {"ID", "Case Number", "Updated On", "Arrest", "Date", "hour_lst"}
+assert not FORBIDDEN & set(features)
+```
+
+## 2. Fragile or wrong in the code
+
+- **Frequency encoding is off by one between train and test.** Train rows count themselves, but test rows don't. A block seen once in train gets `freq=1` for its own train row but also for a test row that has one train neighbour. `freq=0` never occurs in training. Use `count − 1` on the train side. A unique train value then lines up with an unseen test value. The effect is probably small, but the fix is one line, and the same counts also decide what the model does on unseen values.
+- **The sklearn version branch.** I can't verify the 1.9 `TargetEncoder` API, so I'm not judging whether the parsed version check is right. A `try: ... except TypeError:` fallback would be sturdier than parsing `__version__`.
+- **Categorical handling in the scorer.** `IUCR_cat` and the code columns come out as object columns. I can't see `split_and_score.py`. Make sure it builds the categorical dtype from train categories and applies the same mapping to test. Separate `astype("category")` calls on each frame would silently misalign codes on some sklearn versions.
+- **`coord_sum` and `coord_diff` aren't 45° rotations in km.** A degree of longitude is about 0.75 of a degree of latitude at Chicago's latitude. This is harmless, since T4 was dropped.
+- **The `te_IUCR` column stays in the frame after the swap.** Only the feature list drops it. That's fine, but `features.remove(...)` will raise if the group order ever changes.
+
+## 3. Compared with my recommendations
+
+| Area | You | Me | Verdict |
+|---|---|---|---|
+| IUCR | top-254 category (adopted) | same | Same conclusion. Category beats TE by +0.0020. |
+| Time | 9 features, hour not NaN'd | NaN hour at placeholders, plus minute, `doy` and `t_days` | Your test shows NaN hour adds nothing, because the flags carry it. Mine each give +0.0003 to +0.0006, below your threshold. Try them as one bundle. |
+| Codes as categories | dropped (+0.0003) | recommended | I was wrong to expect a gain. The baseline already has `Community Name` and `Station Name` as native categories, which are one-to-one with Community Area and District. Lat/lon and the census columns also identify the area. |
+| Block / street / grid TE | TE and freq on Block | TE on Block, street and grid | None of these helped. My lumping of Location Description and my distance/bearing didn't help either. |
+| Description | encoded | dropped as redundant | You measured the redundancy. Dropping it scored +0.0010, which is noise, so drop it for simplicity. |
+
+Your ablations suggest something about what actually helps. Replacing the TE with a category for Description, Block and Beat individually changes F1 by +0.0008, −0.0013 and +0.0005, so about zero in total. But replacing all four columns with categories and removing every TE and freq column costs −0.0010. Adding back your +0.0020 IUCR gain implies the freq columns, which use no labels, are worth about +0.003. This assumes the effects add up, and that the single-column swaps kept the freq columns. If so, the label-fitted encoders add almost nothing. I would test two variants:
+
+1. IUCR category plus freq columns only, with no TE.
+2. The current final set minus the freq columns.
+
+If variant 1 is within noise of 0.6323, use it. It removes the only label-fitted component and the sklearn version branch.
+
+## 4. Do the results make sense?
+
+- **The size of the jump is plausible.** The +0.07 is far above seed noise (0.0002 to 0.0005). The ablation says it comes from offence detail, not from location or time. Everything else you tested is worth under 0.003, apart from T1's +0.0077. My expectation that Block would be a strong second was wrong.
+- **It is partly outcome-defined.** Retail theft, narcotics and weapons offences get their IUCR from the arrest itself. Report F1 by Primary Type, and once with those offence types removed. Otherwise a reader may take this as report-time prediction.
+- **The headline test number is the best of four draws.** The three test refits give 0.6364 to 0.6370, while the main run gives 0.6381. The cleaned data shows the same pattern (0.5619 against 0.5605 to 0.5616). The main run uses seed 42 for both, so correlated luck is plausible. Quote the multi-seed mean, about 0.637, and +0.0757 for the gain.
+- **Your noise estimate covers only model-seed noise.** It misses the variance from the choice of validation rows. Borderline calls such as IUCR (+0.0011 to +0.0022 across seeds) and Description (+0.0010) would be safer with 5-fold paired CV.
+- **The validation-to-test gap is fine.** Transformed gains 0.0058 and cleaned gains 0.0036. The final fit has 25% more rows.
+- **The arithmetic checks out.** Your deltas, the 23 to 40 feature count (23 + 9 time + 8 TE/freq, with IUCR_cat replacing te_IUCR) and the seed statistics are all consistent. `log_and_scale` giving exactly +0.000000 is the correct sanity result for a histogram tree.
+
