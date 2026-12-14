@@ -1,7 +1,7 @@
 """Transformation stage: categorical, numerical and time features.
 
-Runs on the output of the cleaning stage (src/cleaning.py). Four groups make up the
-stage; two more "check" groups test common LLM advice and are not part of the final set.
+Runs on the output of the cleaning stage (src/cleaning.py). The stage is FINAL_GROUPS (T1, T3, L1);
+T2, T4 and the two "check" groups were tested on the validation split and left out.
 
   time_features              Date -> hour, day of week, month, day of month, weekend,
                              and flags for placeholder-looking times. Stateless.

@@ -28,7 +28,7 @@ Prompts and LLM responses are in `prompts/<stage>/<llm>/`, and each stage's evid
 Team confirmation of LLM versions, the Colab link, presenters and model evaluation results is pending. Save prompts and responses organized by stage and model. Use the same held-out test records and F1 definition across comparisons.
 
 ## Transformation stage (Person 3)
-Time features from Date and cross-fitted target + frequency encoding of IUCR, Description, Block and Beat, on top of the cleaning stage. Four groups were tested; the two that did not beat the cleaned data by more than model-seed noise on a validation split (codes as categories, derived features) were left out.
+Time features from Date, cross-fitted target + frequency encoding of IUCR, Description, Block and Beat, and IUCR as a top-254 category in place of its target encoding (suggested by both LLMs), on top of the cleaning stage. Four groups were tested; the two that did not beat the cleaned data by more than model-seed noise on a validation split (codes as categories, derived features) were left out.
 
 Run from the repository root (needs data/crimes_integrated.csv), in this order:
 

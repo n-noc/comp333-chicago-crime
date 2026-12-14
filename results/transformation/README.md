@@ -205,7 +205,7 @@ what we did (checks run on the validation split, never the test set):
 |---|---|---|
 | `IUCR_cat` is an object column, so `from_dtype` may not treat it as a category | both (both said they could not see `split_and_score.py`) | Already handled: `evaluate()` turns every text column into a pandas `Categorical` with the categories from train, applied unchanged to test. Comment in `top_categories` corrected to say so |
 | Add an explicit deny-list (ID, Case Number, Updated On, Arrest, Date, hour_lst) | both | **Added** to `transform()` and its final check. `evaluate()` already rejected the first four |
-| Rows of the same case split across folds or train/test | Claude | Checked: 210 duplicate Case Number rows in 1.6M; 67 test rows share a Case Number with train (0.02%). Too few to matter |
+| Rows of the same case split across folds or train/test | Claude | Checked: 210 duplicate Case Number rows in 1.6M. 67 test rows shared a Case Number with train before cleaning; cleaning step 6 drops those train rows, so none are left. Inside train (CV folds, validation split) the duplicates are too few to matter |
 | Target encoding may add nothing beyond the frequency columns | Claude | Tested: removing all `te_` columns costs **−0.0057** (seeds −0.0054 to −0.0059), so it stays. Removing the `freq_` columns costs −0.0008 (within noise): left to feature selection |
 | Train frequency counts include the row itself (off by one vs test) | Claude | Not changed: a count of 1 vs 0 only matters for values seen once, and the frequency columns as a whole are within noise (row above) |
 | The headline test F1 is the best of four seeds | both | Correct; section 5 now also gives the four-seed mean (0.6371, gain +0.0758) |
