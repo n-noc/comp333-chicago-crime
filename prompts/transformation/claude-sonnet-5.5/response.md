@@ -2,7 +2,7 @@
 
 Model (exact name shown in the app): Claude Sonnet 5.5
 Date: 2026-12-13
-New chat, no earlier project context: _yes / no_
+New chat, no earlier project context: yes
 
 ## Prompt 1: recommendations
 
