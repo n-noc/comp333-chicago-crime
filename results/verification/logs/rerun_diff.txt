@@ -1,0 +1,32 @@
+diff --git a/results/cleaning/cleaning_results.md b/results/cleaning/cleaning_results.md
+index c18b87f..3bf16c3 100644
+--- a/results/cleaning/cleaning_results.md
++++ b/results/cleaning/cleaning_results.md
+@@ -297,9 +297,9 @@ Excluded for > 255 categories (as in the baseline): Date, Block, IUCR, Descripti
+ ## Environment
+ 
+ ```
+-python  3.12.3  (/usr/local/bin/python3)
++python  3.14.3  (.venv\Scripts\python.exe)
+ pandas  3.0.1
+ numpy   2.4.3
+ sklearn 1.8.0
+-platform macOS-26.1-arm64-arm-64bit
++platform Windows-11-10.0.26300-SP0
+ ```
+diff --git a/results/transformation/transformation_results.md b/results/transformation/transformation_results.md
+index 6210936..2af85bb 100644
+--- a/results/transformation/transformation_results.md
++++ b/results/transformation/transformation_results.md
+@@ -110,9 +110,9 @@ freq_IUCR   77406   77406    1805    5048
+ ## Environment
+ 
+ ```
+-python  3.13.18
++python  3.14.3
+ pandas  3.0.1
+ numpy   2.4.3
+ sklearn 1.8.0
+-platform Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39
++platform Windows-11-10.0.26300-SP0
+ ```

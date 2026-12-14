@@ -1,0 +1,7 @@
+Train rows: 1,294,403   arrest rate: 13.9420%
+Test rows:  323,601   arrest rate: 13.9422%
+Excluded (never features): ['Arrest', 'ID', 'Case Number', 'Updated On']
+Excluded (> 255 categories, can't run natively): {'Date': 685045, 'Block': 37183, 'IUCR': 368, 'Description': 470, 'hour_lst': 59796}
+Features used (23): ['Primary Type', 'Location Description', 'Domestic', 'Beat', 'District', 'Ward', 'Community Area', 'FBI Code', 'Year', 'Latitude', 'Longitude', 'Community Name', 'TOT_POP', 'MEDINC', 'INCPERCAP', 'UNEMP_RATE', 'Station Name', 'Station Address', 'temp_c', 'precip_mm', 'dist_own_station_km', 'dist_nearest_station_km', 'nearest_station_district']
+Baseline F1 (Arrest=True): 0.5615
+Saved results\improvement_table.csv

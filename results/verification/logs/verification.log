@@ -1,0 +1,27 @@
+Loading data ...
+40 selected features
+1. Labels
+  [OK] Arrest is boolean with no missing values 
+  [OK] label counts match the integration stage (225,583 True / 1,392,421 False) ({False: 1392421, True: 225583})
+  [OK] every test row keeps its raw label after cleaning and transformation (323,601 rows) 
+  [OK] every remaining train row keeps its raw label after cleaning and transformation 
+  [OK] F1 counts Arrest=True as the positive class 
+  [OK] train and test arrest rates match (stratified split) (0.1394 vs 0.1394)
+2. Leakage
+  [OK] no never-feature or replaced raw column is selected 
+  [OK] every selected feature is a transformation output 
+  [OK] no Case Number is in both cleaned train and test (0 rows)
+  [OK] test features are identical when test labels are shuffled 
+  [OK] predict() reproduces evaluate() 
+  [OK] trained on shuffled labels, the pipeline scores near zero (no label path besides training) (F1 0.0000 vs 0.6323 with real labels)
+3. Weather
+4. IUCR
+5. Results over time
+  baseline (raw, 23 features): random 0.5564, by date 0.5248
+  cleaned (23 features): random 0.5577, by date 0.5208
+  transformed (40 features): random 0.6324, by date 0.6014
+  selected (40 features): random 0.6324, by date 0.6014
+6. Reproducibility
+  [OK] transformation is deterministic on the validation split 
+  [OK] evaluate() is deterministic for a fixed seed 
+Wrote results\verification\verification_results.md
