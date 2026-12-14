@@ -1,4 +1,4 @@
-"""Transformation stage: F1 before vs after (all groups, and each group alone).
+"""Transformation stage: test F1 for baseline, cleaned, and cleaned + transformed.
 
 Run from the repo root (needs data/crimes_integrated.csv and data/test_ids.csv):
 
@@ -10,6 +10,10 @@ and adds a "Transformation" row to results/improvement_table.csv
 
 Every F1 uses evaluate() from split_and_score.py (same model, same saved test rows, binary
 F1 with Arrest=True). Transformations run on the output of the cleaning stage (all six steps).
+
+Only three runs touch the test set: baseline, cleaned, and cleaned + transformation.FINAL_GROUPS.
+Which groups are in FINAL_GROUPS was decided on a validation split of the training rows by
+src/transformation_llm_checks.py, which also scores each group alone and the check groups.
 """
 import argparse
 import platform
@@ -27,20 +31,13 @@ import cleaning
 import transformation as T
 from split_and_score import (
     ID_COL, INTEGRATED_CSV, MAX_CATEGORIES, NEVER_FEATURES, ROOT, TARGET, TEST_IDS_CSV,
-    evaluate, load_integrated, load_split,
+    evaluate, load_integrated, load_split, select_features,
 )
 
 EXPECTED_TEST_ROWS = 323_601
 EXPECTED_BASE_FEATURES = 23
 
-LABEL = {
-    "time_features": "T1. Time features from Date",
-    "codes_as_categories": "T2. Codes as categories",
-    "high_cardinality_encoding": "T3. Target + frequency encoding (IUCR, Description, Block, Beat)",
-    "derived_features": "T4. Derived features",
-    "log_and_scale": "Check: + log1p and StandardScaler",
-    "cyclical_time": "Check: + sin/cos of hour, weekday, month",
-}
+LABEL = T.GROUP_LABELS
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--data", type=Path, default=INTEGRATED_CSV)
@@ -56,15 +53,6 @@ SEEDS = [int(s) for s in args.seeds.split(",") if s.strip()]
 
 def log(msg):
     print(msg, flush=True)
-
-
-def select_features(train_df, columns):
-    """Same rule as run_baseline.py / run_cleaning.py."""
-    candidates = [c for c in columns if c not in NEVER_FEATURES]
-    too_many = {c: train_df[c].nunique() for c in candidates
-                if (is_object_dtype(train_df[c]) or is_string_dtype(train_df[c]))
-                and train_df[c].nunique() > MAX_CATEGORIES}
-    return [c for c in candidates if c not in too_many], too_many
 
 
 def timed_f1(label, train_df, test_df, features, seed=42):
@@ -96,10 +84,8 @@ train_c, test_c, _ = cleaning.clean(train_df, test_df)
 log(f"Cleaned: train {len(train_c):,} rows, test {len(test_c):,} rows")
 
 # ============================================================ F1 runs
-configs = {"baseline": None, "cleaned": []}
-configs.update({g: [g] for g in T.GROUPS})
-configs["all"] = list(T.GROUPS)
-configs.update({g: T.GROUPS + [g] for g in T.CHECK_GROUPS})
+configs = {"baseline": None, "cleaned": [], "all": list(T.FINAL_GROUPS)}
+log(f"Final groups (chosen on validation): {T.FINAL_GROUPS}")
 
 f1, n_features, final = {}, {}, None
 for name, groups in configs.items():
@@ -142,6 +128,7 @@ check(f"every text feature has <= {MAX_CATEGORIES} categories in train",
       all(train_t[c].nunique() <= MAX_CATEGORIES for c in features
           if is_object_dtype(train_t[c]) or is_string_dtype(train_t[c])))
 
+FG = T.FINAL_GROUPS
 # Time features vs an independent parse with the standard library.
 sample = test_c.sample(min(2000, len(test_c)), random_state=0).index
 parsed = [datetime.strptime(s, T.DATE_FORMAT) for s in test_c.loc[sample, "Date"]]
@@ -152,35 +139,38 @@ expected = pd.DataFrame({
     "time_exact_midnight": [int((d.hour, d.minute, d.second) == (0, 0, 0)) for d in parsed],
     "time_exact_noon": [int((d.hour, d.minute, d.second) == (12, 0, 0)) for d in parsed],
 }, index=sample)
-check("time features match an independent datetime.strptime parse (2,000 test rows)",
-      (test_t.loc[sample, expected.columns].astype(int) == expected).all().all())
+if "time_features" in FG:
+    check("time features match an independent datetime.strptime parse (2,000 test rows)",
+          (test_t.loc[sample, expected.columns].astype(int) == expected).all().all())
 
 orig = pd.to_numeric(test_c["District"])
-check("codes_as_categories keeps every code (District '10' <-> 10)",
-      (test_t["District"].astype(float) == orig).fillna(orig.isna()).all())
+if "codes_as_categories" in FG:
+    check("codes_as_categories keeps every code (District '10' <-> 10)",
+          (test_t["District"].astype(float) == orig).fillna(orig.isna()).all())
 
-enc = info["high_cardinality_encoder"]
-X_train_labels = T._as_labels(train_c, enc.columns)
-full_fit = enc.encoder_.transform(X_train_labels)
-oof = train_t[[T.TE_PREFIX + c for c in enc.columns]].to_numpy()
-share_diff = float((~np.isclose(oof, full_fit)).mean())
-check("train target encodings are out-of-fold (differ from the full-train fit)", share_diff > 0.5,
-      f"({share_diff:.1%} of train values differ)")
+enc = info.get("high_cardinality_encoder")
+if enc is not None:
+    full_fit = enc.encoder_.transform(T._as_labels(train_c, enc.columns))
+    oof = train_t[[T.TE_PREFIX + c for c in enc.columns]].to_numpy()
+    share_diff = float((~np.isclose(oof, full_fit)).mean())
+    check("train target encodings are out-of-fold (differ from the full-train fit)", share_diff > 0.5,
+          f"({share_diff:.1%} of train values differ)")
 
 shuffled = test_c.copy()
 shuffled[TARGET] = np.random.default_rng(0).permutation(shuffled[TARGET].to_numpy())
-_, test_shuf, _, _ = T.transform(train_c, shuffled, base_features, groups=T.GROUPS)
+_, test_shuf, _, _ = T.transform(train_c, shuffled, base_features, groups=FG)
 check("test features are identical when test labels are shuffled (test labels never read)",
       test_shuf[features].equals(test_t[features]))
-_train2, _test2, _, _ = T.transform(train_c, test_c, base_features, groups=T.GROUPS)
+_train2, _test2, _, _ = T.transform(train_c, test_c, base_features, groups=FG)
 check("transformation is deterministic (second run gives identical train and test features)",
       _train2[features].equals(train_t[features]) and _test2[features].equals(test_t[features]))
 del _train2, _test2, test_shuf, shuffled
 
-counts = train_c["Block"].astype("string").fillna(T.MISSING).value_counts()
-check("frequency counts come from train only",
-      (test_t["freq_Block"] == test_c["Block"].astype("string").fillna(T.MISSING).map(counts)
-       .fillna(0).astype("int64")).all())
+if enc is not None:
+    counts = train_c["Block"].astype("string").fillna(T.MISSING).value_counts()
+    check("frequency counts come from train only",
+          (test_t["freq_Block"] == test_c["Block"].astype("string").fillna(T.MISSING).map(counts)
+           .fillna(0).astype("int64")).all())
 
 if not all(ok for _, ok, _ in checks):
     log("VERIFICATION FAILED; not writing results.")
@@ -209,11 +199,13 @@ add("# Transformation results: before vs after", "",
 if not REAL_DATA:
     add(f"**Not the real data** (`{args.data}`): the numbers below only show that the code runs.", "")
 
-add("## F1 (Arrest=True, test set)", "")
-rows = [("Baseline (raw data, no preparation)", "baseline"), ("Cleaned only (input to this stage)", "cleaned")]
-rows += [(f"Cleaned + only {LABEL[g]}", g) for g in T.GROUPS]
-rows += [("Cleaned + all of T1-T4 (Transformation)", "all")]
-rows += [(f"{LABEL[g]} (on top of T1-T4)", g) for g in T.CHECK_GROUPS]
+add("## F1 (Arrest=True, test set)", "",
+    "Which groups to keep, each group alone, the check groups and the LLMs' suggestions were all "
+    "decided on a validation split of the training rows (`llm_checks.md`). The test set is used only "
+    "for these three runs.", "")
+final_label = "Cleaned + " + ", ".join(LABEL[g].split(".")[0] for g in T.FINAL_GROUPS) + " (Transformation)"
+rows = [("Baseline (raw data, no preparation)", "baseline"), ("Cleaned only (input to this stage)", "cleaned"),
+        (final_label, "all")]
 f1_table = pd.DataFrame([{"run": label, "features": n_features[k], "F1": f1[k],
                           "vs baseline": f1[k] - f1["baseline"], "vs cleaned": f1[k] - f1["cleaned"]}
                          for label, k in rows])
@@ -222,13 +214,6 @@ add(block(f1_table.to_string(index=False, formatters={
 add(f"Transformation: baseline F1 {f1['baseline']:.4f} -> {f1['all']:.4f} "
     f"(**{f1['all'] - f1['baseline']:+.4f}**); against the cleaned data it is "
     f"{f1['all'] - f1['cleaned']:+.4f}.", "")
-d_scale = f1["log_and_scale"] - f1["all"]
-add(f"Log + scaling changes F1 by {d_scale:+.6f} against T1-T4. HistGradientBoosting puts each feature "
-    "into quantile bins, and a monotonic transform keeps every value in the same bin, so the model "
-    "cannot see the difference. Scaling and log transforms are left out of the final pipeline.", "")
-d_cyc = f1["cyclical_time"] - f1["all"]
-add(f"sin/cos time features change F1 by {d_cyc:+.4f}. A tree can already split hour or month anywhere, "
-    "so they add little; they are left out to keep the feature set small.", "")
 
 if SEEDS:
     add("## Model-seed noise", "",
@@ -241,7 +226,7 @@ if SEEDS:
         "the improvement is not seed noise.", "")
 
 add("## What each group adds or changes", "")
-for g in T.GROUPS:
+for g in T.FINAL_GROUPS:
     cols = info["added"].get(g) or info["replaced"].get(g)
     verb = "added" if g in info["added"] else "converted to categories"
     add(f"- **{LABEL[g]}**: {verb}: {', '.join(cols)}")
@@ -249,30 +234,34 @@ add("", f"Final feature list ({len(features)}): see `features.txt`. "
     f"Baseline features kept: {len(base_features)}; new columns: {len(features) - len(base_features)}.", "")
 if too_many:
     add(f"The baseline drops these text columns for having > {MAX_CATEGORIES} categories: "
-        f"{', '.join(f'{c} ({n:,})' for c, n in too_many.items())}. T1 recovers Date and T3 recovers "
+        f"{', '.join(f'{c} ({n:,})' for c, n in too_many.items())}. T1 uses Date and T3 uses "
         "IUCR, Description and Block; hour_lst repeats the hour of Date and stays out.", "")
 
 add("## Examples (test rows, before -> after)", "")
 ex = test_c.sample(min(4, len(test_c)), random_state=1).index
-add("T1, time features:", "", block(test_t.loc[ex, ["Date"] + T.TIME_FEATURES]), "")
-add("T2, codes as categories (dtype before -> after):", "",
-    block(pd.DataFrame({"before": test_c[T.CODE_COLUMNS].dtypes.astype(str),
-                        "after": test_t[T.CODE_COLUMNS].dtypes.astype(str)})), "",
-    block(pd.concat([test_c.loc[ex, T.CODE_COLUMNS].add_suffix(" (before)"),
-                     test_t.loc[ex, T.CODE_COLUMNS].add_suffix(" (after)")], axis=1)), "")
+if "time_features" in FG:
+    add("T1, time features:", "", block(test_t.loc[ex, ["Date"] + T.TIME_FEATURES]), "")
+if "codes_as_categories" in FG:
+    add("T2, codes as categories (dtype before -> after):", "",
+        block(pd.DataFrame({"before": test_c[T.CODE_COLUMNS].dtypes.astype(str),
+                            "after": test_t[T.CODE_COLUMNS].dtypes.astype(str)})), "",
+        block(pd.concat([test_c.loc[ex, T.CODE_COLUMNS].add_suffix(" (before)"),
+                         test_t.loc[ex, T.CODE_COLUMNS].add_suffix(" (after)")], axis=1)), "")
 te_cols = [c for c in features if c.startswith((T.TE_PREFIX, T.FREQ_PREFIX))]
-add("T3, encodings (te_ = smoothed arrest rate of that value in train, out-of-fold for train rows; "
-    "freq_ = rows with that value in train):", "",
-    block(test_t.loc[ex, ["IUCR", "Description", "Block", "Beat"] + te_cols].T), "")
-top = (train_t.groupby("IUCR", dropna=False)
-       .agg(rows=("te_IUCR", "size"), arrest_rate=(TARGET, "mean"), te_IUCR=("te_IUCR", "mean"))
-       .sort_values("rows", ascending=False).head(8))
-add("Sanity check: for common IUCR codes the encoding is close to the train arrest rate:", "",
-    block(top.to_string(float_format=lambda v: f"{v:.4f}")), "")
-add("T4, derived features:", "",
-    block(test_t.loc[ex, ["District", "nearest_station_district", "dist_own_station_km",
-                          "dist_nearest_station_km", "Latitude", "Longitude", "Block"]
-                     + T.DERIVED_FEATURES].T), "")
+if enc is not None:
+    add("T3, encodings (te_ = smoothed arrest rate of that value in train, out-of-fold for train rows; "
+        "freq_ = rows with that value in train):", "",
+        block(test_t.loc[ex, ["IUCR", "Description", "Block", "Beat"] + te_cols].T), "")
+    top = (train_t.groupby("IUCR", dropna=False)
+           .agg(rows=("te_IUCR", "size"), arrest_rate=(TARGET, "mean"), te_IUCR=("te_IUCR", "mean"))
+           .sort_values("rows", ascending=False).head(8))
+    add("Sanity check: for common IUCR codes the encoding is close to the train arrest rate:", "",
+        block(top.to_string(float_format=lambda v: f"{v:.4f}")), "")
+if "derived_features" in FG:
+    add("T4, derived features:", "",
+        block(test_t.loc[ex, ["District", "nearest_station_district", "dist_own_station_km",
+                              "dist_nearest_station_km", "Latitude", "Longitude", "Block"]
+                         + T.DERIVED_FEATURES].T), "")
 
 add("## Verification", "",
     block("\n".join(f"[{'OK' if ok else 'FAIL'}] {n} {d}".rstrip() for n, ok, d in checks)), "")

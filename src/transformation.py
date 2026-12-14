@@ -22,7 +22,7 @@ stage; two more "check" groups test common LLM advice and are not part of the fi
   cyclical_time   (check)    sin/cos of hour, day of week and month on top of time_features.
 
     from transformation import transform
-    train_t, test_t, features, info = transform(train_clean, test_clean, base_features)
+    train_t, test_t, features, info = transform(train_clean, test_clean, base_features)  # FINAL_GROUPS
 
 The input frames are never modified; row order, index and the Arrest column are unchanged.
 """
@@ -40,6 +40,19 @@ MISSING = "__MISSING__"
 GROUPS = ["time_features", "codes_as_categories", "high_cardinality_encoding", "derived_features"]
 CHECK_GROUPS = ["log_and_scale", "cyclical_time"]
 ALL_GROUPS = GROUPS + CHECK_GROUPS
+# The groups kept in the pipeline, chosen on the VALIDATION split by
+# src/transformation_llm_checks.py (a group stays only if it beats the cleaned data by more
+# than model-seed noise). That script stops with an error if this list disagrees with it.
+FINAL_GROUPS = list(GROUPS)
+
+GROUP_LABELS = {
+    "time_features": "T1. Time features from Date",
+    "codes_as_categories": "T2. Codes as categories",
+    "high_cardinality_encoding": "T3. Target + frequency encoding (IUCR, Description, Block, Beat)",
+    "derived_features": "T4. Derived features",
+    "log_and_scale": "Check: log1p and StandardScaler",
+    "cyclical_time": "Check: sin/cos of hour, weekday, month",
+}
 
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 TIME_FEATURES = ["hour", "day_of_week", "month", "day_of_month", "is_weekend",
@@ -192,14 +205,15 @@ class LogScaler:
 
 
 # ---------------------------------------------------------------- pipeline
-def transform(train_df, test_df, base_features, groups=GROUPS, seed=SEED):
-    """Apply the chosen groups. Returns (train_out, test_out, features, info).
+def transform(train_df, test_df, base_features, groups=None, seed=SEED):
+    """Apply the chosen groups (default: FINAL_GROUPS). Returns (train_out, test_out, features, info).
 
     train_out / test_out are copies of the inputs with transformed or new columns
     (same index, same row order, same Arrest). `features` is base_features with
     replaced columns kept in place and new columns appended. `info` holds the fitted
     objects and the columns each group added or replaced.
     """
+    groups = FINAL_GROUPS if groups is None else groups
     unknown = set(groups) - set(ALL_GROUPS)
     if unknown:
         raise ValueError(f"unknown groups: {sorted(unknown)}")
