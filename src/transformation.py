@@ -38,18 +38,22 @@ MAX_CATEGORIES = 255          # same limit as split_and_score.py
 MISSING = "__MISSING__"
 
 GROUPS = ["time_features", "codes_as_categories", "high_cardinality_encoding", "derived_features"]
+# Changes suggested by the LLMs that beat our own groups on the validation split.
+LLM_GROUPS = ["iucr_category"]
 CHECK_GROUPS = ["log_and_scale", "cyclical_time"]
-ALL_GROUPS = GROUPS + CHECK_GROUPS
+ALL_GROUPS = GROUPS + LLM_GROUPS + CHECK_GROUPS
 # The groups kept in the pipeline, chosen on the VALIDATION split by
-# src/transformation_llm_checks.py (a group stays only if it beats the cleaned data by more
-# than model-seed noise). That script stops with an error if this list disagrees with it.
-FINAL_GROUPS = ["time_features", "high_cardinality_encoding"]
+# src/transformation_llm_checks.py: one of our groups stays only if it beats the cleaned data
+# by more than model-seed noise, and an LLM suggestion is added only if it beats the kept groups
+# by more than that noise. The script stops with an error if this list disagrees with it.
+FINAL_GROUPS = ["time_features", "high_cardinality_encoding", "iucr_category"]
 
 GROUP_LABELS = {
     "time_features": "T1. Time features from Date",
     "codes_as_categories": "T2. Codes as categories",
     "high_cardinality_encoding": "T3. Target + frequency encoding (IUCR, Description, Block, Beat)",
     "derived_features": "T4. Derived features",
+    "iucr_category": "L1. IUCR as a top-254 category instead of target encoding (both LLMs)",
     "log_and_scale": "Check: log1p and StandardScaler",
     "cyclical_time": "Check: sin/cos of hour, weekday, month",
 }
@@ -63,6 +67,8 @@ CODE_COLUMNS = ["District", "Ward", "Community Area", "nearest_station_district"
 
 HIGH_CARD_COLUMNS = ["IUCR", "Description", "Block", "Beat"]
 TE_PREFIX, FREQ_PREFIX = "te_", "freq_"
+OTHER = "__OTHER__"
+TOP_K = MAX_CATEGORIES - 1    # the 254 most frequent values + OTHER = 255 categories
 
 DERIVED_FEATURES = ["station_mismatch", "dist_own_minus_nearest", "coord_sum", "coord_diff",
                     "block_unknown"]
@@ -169,6 +175,18 @@ class HighCardinalityEncoder:
         return out
 
 
+# ---------------------------------------------------------------- top-k category
+def top_categories(train_s, test_s, k=TOP_K):
+    """The k most frequent training values stay; every other value (also unseen ones in test)
+    becomes OTHER; missing stays missing. Returns object columns for native categorical splits."""
+    keep = set(train_s.astype("string").value_counts().head(k).index)
+
+    def apply(s):
+        s = s.astype("string")
+        return s.where(s.isna() | s.isin(keep), OTHER).astype(object).where(s.notna(), np.nan)
+    return apply(train_s), apply(test_s)
+
+
 # ---------------------------------------------------------------- derived
 def derived_features(df):
     out = pd.DataFrame(index=df.index)
@@ -219,6 +237,8 @@ def transform(train_df, test_df, base_features, groups=None, seed=SEED):
         raise ValueError(f"unknown groups: {sorted(unknown)}")
     if "cyclical_time" in groups and "time_features" not in groups:
         raise ValueError("cyclical_time adds to time_features; include both")
+    if "iucr_category" in groups and "high_cardinality_encoding" not in groups:
+        raise ValueError("iucr_category replaces te_IUCR from high_cardinality_encoding; include both")
     if TARGET in base_features:
         raise ValueError(f"{TARGET} cannot be a feature")
 
@@ -255,6 +275,13 @@ def transform(train_df, test_df, base_features, groups=None, seed=SEED):
             add(name, tr, enc.transform(test_df))
             info["high_cardinality_encoder"] = enc
             # Beat is in the baseline as a number; te_Beat / freq_Beat now describe it.
+        elif name == "iucr_category":
+            # Both LLMs: IUCR has few enough codes to be a native category (top 254 + OTHER).
+            # It replaces te_IUCR; freq_IUCR stays.
+            tr, te = top_categories(train_df["IUCR"], test_df["IUCR"])
+            add(name, tr.to_frame("IUCR_cat"), te.to_frame("IUCR_cat"))
+            features.remove(TE_PREFIX + "IUCR")
+            info["replaced"][name] = [TE_PREFIX + "IUCR"]
         elif name == "derived_features":
             add(name, derived_features(train_df), derived_features(test_df))
         elif name == "log_and_scale":

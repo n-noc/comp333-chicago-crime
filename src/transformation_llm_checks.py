@@ -11,7 +11,8 @@ on the fitting part only. Three parts, all scored with the shared evaluate():
      The kept groups must equal transformation.FINAL_GROUPS, or the script stops with an error.
   B. The two check groups (log + scaling, sin/cos time) on top of the kept groups.
   C. Every suggestion from the two LLMs that differs from ours, one change at a time on top of
-     the kept groups. A suggestion is adopted only if it beats our set by more than the noise.
+     the kept groups. A suggestion is adopted only if it beats our set by more than the noise;
+     an adopted one becomes a group in transformation.py, and the final groups are scored again.
 
 Writes results/transformation/llm_checks.md.
 """
@@ -27,8 +28,7 @@ from split_and_score import (ROOT, evaluate, load_integrated, load_split, make_v
                              select_features)
 
 OUT = ROOT / "results" / "transformation" / "llm_checks.md"
-OTHER = "__OTHER__"
-TOP_K = 254                                  # + OTHER = 255, the native categorical limit
+OTHER = T.OTHER
 LOOP_LAT, LOOP_LON = 41.8819, -87.6278       # from Claude's answer
 NOISE_SEEDS = [0, 1, 2]
 
@@ -37,14 +37,9 @@ def log(msg):
     print(msg, flush=True)
 
 
-def top_k(fit_s, val_s, k=TOP_K):
-    """Most frequent k values in the fitting part; others -> OTHER, NaN stays NaN."""
-    keep = set(fit_s.astype("string").value_counts().head(k).index)
-
-    def apply(s):
-        s = s.astype("string")
-        return s.where(s.isna() | s.isin(keep), OTHER).astype(object).where(s.notna(), np.nan)
-    return apply(fit_s), apply(val_s)
+def top_k(fit_s, val_s):
+    """Most frequent 254 values in the fitting part; others -> OTHER, NaN stays NaN."""
+    return T.top_categories(fit_s, val_s)
 
 
 def placeholder(df):
@@ -195,6 +190,9 @@ VARIANTS = [
 ]
 
 
+# Suggestions that, once adopted, are a group in transformation.py (same code, same result).
+AS_GROUP = {"iucr_cat": "iucr_category"}
+
 # Groups a variant needs in our set (it edits or replaces their columns).
 NEEDS = {"mask_hour": "time_features", "minute": "time_features", "doy": "time_features",
          "hour_cat": "time_features", "iucr_cat": "high_cardinality_encoding",
@@ -287,7 +285,14 @@ if __name__ == "__main__":
     res = pd.DataFrame(rows)
     res["verdict"] = [verdict(d, threshold) for d in res["delta"]]
     adopted = res.loc[res["verdict"] == "adopt", "key"].tolist()
-    combo = score(kept, fit_c, val_c, base, variants=adopted) if adopted else None
+    as_groups = all(k in AS_GROUP for k in adopted)
+    final = kept + [AS_GROUP[k] for k in adopted] if as_groups else None
+    if adopted and as_groups:   # the adopted changes as they run in the pipeline
+        combo = score(final, fit_c, val_c, base)
+        combo_seeds = [score(final, fit_c, val_c, base, seed=s) for s in NOISE_SEEDS]
+        log(f"Final groups {final}: F1 {combo:.4f}")
+    elif adopted:
+        combo, combo_seeds = score(kept, fit_c, val_c, base, variants=adopted), []
 
     # ---------------------------------------------------------- report
     out = [
@@ -334,8 +339,15 @@ if __name__ == "__main__":
     ]
     if skipped:
         out += ["Not run, because they change a group that was dropped: " + "; ".join(skipped) + ".", ""]
-    out += [f"Adopted together: F1 {combo:.4f} ({combo - ref:+.4f})." if adopted
-            else "No suggestion beat our set by more than the noise threshold.", ""]
+    if adopted:
+        out += [f"Adopted: {', '.join(res.loc[res['key'].isin(adopted), 'suggestion'])}. "
+                + (f"In the pipeline this is `{', '.join(AS_GROUP[k] for k in adopted)}` in "
+                   f"`transformation.py`. Final groups {final}: validation F1 **{combo:.4f}** "
+                   f"({combo - ref:+.4f} over the kept groups, {combo - cleaned[0]:+.4f} over the cleaned data; "
+                   f"seeds: {', '.join(f'{x:.4f}' for x in combo_seeds)})." if as_groups
+                   else f"Together: F1 {combo:.4f} ({combo - ref:+.4f})."), ""]
+    else:
+        out += ["No suggestion beat our set by more than the noise threshold.", ""]
     out += [
         "Claude's claim that Description is almost a function of IUCR (training rows): an IUCR code has "
         f"at most {per_iucr.max()} Descriptions (median {per_iucr.median():.0f}); {(per_iucr > 1).sum()} of "
@@ -346,7 +358,7 @@ if __name__ == "__main__":
     ]
     OUT.write_text("\n".join(out), encoding="utf-8")
     log(f"Wrote {OUT}")
-    if kept != list(T.FINAL_GROUPS) or adopted:
+    if final != list(T.FINAL_GROUPS):
         log(f"transformation.FINAL_GROUPS = {T.FINAL_GROUPS}, but validation keeps {kept}"
             + (f" and adopts {adopted}" if adopted else "") + ". Update transformation.py, then rerun.")
         sys.exit(1)

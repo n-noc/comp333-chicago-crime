@@ -121,3 +121,17 @@ def test_unknown_group_rejected(split):
     train, test = split
     with pytest.raises(ValueError):
         T.transform(train, test, BASE, groups=["scale_everything"])
+
+
+def test_iucr_category_top_k_from_train_only(split):
+    train, test = split
+    test = test.copy()
+    test.loc[test.index[:3], "IUCR"] = "NEVER_SEEN"
+    tr, te, feats, _ = T.transform(train, test, BASE,
+                                   groups=["high_cardinality_encoding", "iucr_category"])
+    assert "IUCR_cat" in feats and "te_IUCR" not in feats and "freq_IUCR" in feats
+    assert tr["IUCR_cat"].nunique() <= T.MAX_CATEGORIES
+    assert (te.loc[test.index[:3], "IUCR_cat"] == T.OTHER).all()
+    a, b = T.top_categories(pd.Series(["a", "a", "b", None]), pd.Series(["b", "c", None]), k=1)
+    assert a.tolist()[:3] == ["a", "a", T.OTHER] and pd.isna(a.iloc[3])
+    assert b.tolist()[:2] == [T.OTHER, T.OTHER] and pd.isna(b.iloc[2])

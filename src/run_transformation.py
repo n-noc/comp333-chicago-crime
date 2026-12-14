@@ -172,6 +172,13 @@ if enc is not None:
           (test_t["freq_Block"] == test_c["Block"].astype("string").fillna(T.MISSING).map(counts)
            .fillna(0).astype("int64")).all())
 
+if "iucr_category" in FG:
+    top = set(train_c["IUCR"].astype("string").value_counts().head(T.TOP_K).index)
+    want = test_c["IUCR"].astype("string").map(lambda v: v if v in top else T.OTHER, na_action="ignore")
+    check("IUCR categories come from train only (254 most frequent training codes, rest OTHER)",
+          test_t["IUCR_cat"].astype("string").equals(want.astype("string"))
+          and train_t["IUCR_cat"].nunique() <= MAX_CATEGORIES)
+
 if not all(ok for _, ok, _ in checks):
     log("VERIFICATION FAILED; not writing results.")
     raise SystemExit(1)
@@ -227,9 +234,13 @@ if SEEDS:
 
 add("## What each group adds or changes", "")
 for g in T.FINAL_GROUPS:
-    cols = info["added"].get(g) or info["replaced"].get(g)
-    verb = "added" if g in info["added"] else "converted to categories"
-    add(f"- **{LABEL[g]}**: {verb}: {', '.join(cols)}")
+    if g in info["added"]:
+        text = "added: " + ", ".join(info["added"][g])
+        if g in info["replaced"]:
+            text += "; no longer a feature: " + ", ".join(info["replaced"][g])
+    else:
+        text = "converted to categories: " + ", ".join(info["replaced"][g])
+    add(f"- **{LABEL[g]}**: {text}")
 add("", f"Final feature list ({len(features)}): see `features.txt`. "
     f"Baseline features kept: {len(base_features)}; new columns: {len(features) - len(base_features)}.", "")
 if too_many:
@@ -257,6 +268,12 @@ if enc is not None:
            .sort_values("rows", ascending=False).head(8))
     add("Sanity check: for common IUCR codes the encoding is close to the train arrest rate:", "",
         block(top.to_string(float_format=lambda v: f"{v:.4f}")), "")
+if "iucr_category" in FG:
+    cats = train_t["IUCR_cat"]
+    add(f"L1, IUCR as a category: {cats.nunique()} categories (the 254 most frequent training codes + "
+        f"{T.OTHER}); {(cats == T.OTHER).mean():.2%} of training rows and "
+        f"{(test_t['IUCR_cat'] == T.OTHER).mean():.2%} of test rows are {T.OTHER}.", "",
+        block(test_t.loc[ex, ["IUCR", "IUCR_cat", "freq_IUCR"]].T), "")
 if "derived_features" in FG:
     add("T4, derived features:", "",
         block(test_t.loc[ex, ["District", "nearest_station_district", "dist_own_station_km",
