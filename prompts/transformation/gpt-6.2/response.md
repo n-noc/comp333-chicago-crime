@@ -1,6 +1,6 @@
-# Transformation stage: gpt-6
+# Transformation stage: GPT-6.2
 
-Model (exact name shown in the app): GPT-6 (_confirm the exact version shown in the app_)
+Model (exact name shown in the app): GPT-6.2
 Date: 2026-12-13
 New chat, no earlier project context: _yes / no_
 
@@ -10,7 +10,10 @@ Prompt: `prompts/transformation/prompts.md`, prompt 1, sent unchanged.
 
 ### Response (pasted unedited)
 
-Pasted as received. The line breaks inside the code blocks were lost when the answer was copied out of the app.
+Pasted as received. The line breaks inside the code blocks were lost when the answer was copied out of the app, and
+code blocks A, C and D are cut off part-way (C ends at `if col in FIXED_CATEGORIES:`). A second copy of the
+answer came out the same, and the original chat is no longer available, so the full code cannot be recovered.
+We therefore only use what the text and the visible code show, and we do not judge whether GPT's full code runs.
 
 ---
 

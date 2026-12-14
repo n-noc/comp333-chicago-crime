@@ -2,11 +2,13 @@
 
 Send **the same text** to both LLMs (Claude Sonnet 5.5 and GPT-6.2), each in a **new chat**
 with no earlier project context, so the two answers can be compared fairly. Paste each full
-answer, unedited, into `claude-sonnet-5.5/response.md` and `gpt-6/response.md`, with the date
+answer, unedited, into `claude-sonnet-5.5/response.md` and `gpt-6.2/response.md`, with the date
 and the exact model name shown in the app.
 
-Prompt 1 asks for recommendations before seeing our code. Prompt 2 asks the same LLM, in the same
-chat, to review our implementation (`src/transformation.py`) and its results.
+Prompt 1 asks for recommendations before seeing our code. Prompt 2 asks the same LLM to review our
+implementation (`src/transformation.py`) and its results: in the same chat when that chat still
+exists, otherwise in a new chat that starts with the LLM's own prompt-1 answer (version B below).
+Each response file says which version was used.
 
 ---
 
@@ -55,14 +57,23 @@ transformations would NOT help here, and why. Give Python code for your recommen
 
 ---
 
-## Prompt 2: review of our implementation (same chat, after prompt 1)
+## Prompt 2: review of our implementation
 
-Attach or paste `src/transformation.py` and the F1 table from
-`results/transformation/transformation_results.md` after the run on the real data.
+Sent after both scripts have run on the real data. Version A goes in the same chat as prompt 1.
+Version B is for a new chat, when the prompt-1 chat is no longer available: it is the same text,
+preceded by the LLM's own prompt-1 answer, so it reviews our code against its own advice.
+
+Attach or paste:
+- `src/transformation.py`
+- `results/transformation/llm_checks.md` (every decision, made on a validation split)
+- the F1 table from `results/transformation/transformation_results.md` (test set)
+
+**Version A (same chat)**
 
 ```
-Here is the transformation code we wrote, and the F1 results on the test set (each group
-alone and all together, all on top of the cleaned data). Please review it:
+Here is the transformation code we wrote, the decisions we made on a validation split of the
+training rows (each of our groups alone, two checks, and every suggestion of yours and of another
+LLM that differs from ours), and the final F1 on the test set. Please review it:
 1. Is there any way the target or the test set leaks into the features?
 2. Is anything wrong or fragile in the code?
 3. Compare it with your own recommendations: what did we do differently, and which choice
@@ -70,5 +81,17 @@ alone and all together, all on top of the cleaned data). Please review it:
 4. Do the results make sense? Is anything suspicious?
 
 [paste src/transformation.py]
-[paste the F1 table]
+[paste results/transformation/llm_checks.md]
+[paste the F1 table from transformation_results.md]
+```
+
+**Version B (new chat)**
+
+```
+Earlier, in another chat, you gave our team the recommendations below for transforming the
+features of a Chicago crime arrest model (HistGradientBoostingClassifier, F1 with Arrest=True).
+
+[paste your prompt-1 answer from the response file]
+
+[then the full text of version A, from "Here is the transformation code" to the end]
 ```

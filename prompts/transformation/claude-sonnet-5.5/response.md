@@ -1,6 +1,6 @@
-# Transformation stage: claude-sonnet-5.5
+# Transformation stage: Claude Sonnet 5.5
 
-Model (exact name shown in the app): Claude Sonnet 5.5 (_confirm the exact name shown in the app_)
+Model (exact name shown in the app): Claude Sonnet 5.5
 Date: 2026-12-13
 New chat, no earlier project context: _yes / no_
 
