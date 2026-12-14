@@ -1,0 +1,40 @@
+Primary Type
+Location Description
+Domestic
+Beat
+District
+Ward
+Community Area
+FBI Code
+Year
+Latitude
+Longitude
+Community Name
+TOT_POP
+MEDINC
+INCPERCAP
+UNEMP_RATE
+Station Name
+Station Address
+temp_c
+precip_mm
+dist_own_station_km
+dist_nearest_station_km
+nearest_station_district
+hour
+day_of_week
+month
+day_of_month
+is_weekend
+time_exact_midnight
+time_exact_noon
+minute_is_zero
+first_of_month_midnight
+te_Description
+te_Block
+te_Beat
+freq_IUCR
+freq_Description
+freq_Block
+freq_Beat
+IUCR_cat

@@ -1,0 +1,8 @@
+Location Description
+Year
+Station Address
+hour
+month
+minute_is_zero
+te_Block
+IUCR_cat
