@@ -1,0 +1,31 @@
+Loading data ...
+Train 1,294,403 rows, test 323,601 rows, 23 baseline features
+Cleaned: train 1,294,324 rows, test 323,601 rows
+Final groups (chosen on validation): ['time_features', 'high_cardinality_encoding', 'iucr_category']
+Run: baseline
+  baseline (seed 42): F1 = 0.5615  (7s, 23 features)
+Run: cleaned
+  cleaned (seed 42): F1 = 0.5619  (7s, 23 features)
+Run: all
+  all (seed 42): F1 = 0.6381  (10s, 40 features)
+  cleaned (seed 0): F1 = 0.5610  (7s, 23 features)
+  all (seed 0): F1 = 0.6370  (10s, 40 features)
+  cleaned (seed 1): F1 = 0.5616  (7s, 23 features)
+  all (seed 1): F1 = 0.6368  (10s, 40 features)
+  cleaned (seed 2): F1 = 0.5605  (8s, 23 features)
+  all (seed 2): F1 = 0.6364  (10s, 40 features)
+Verifying ...
+  [OK] test row count unchanged by transformation (323,601)
+  [OK] test IDs identical to the saved split 
+  [OK] test row order and labels unchanged 
+  [OK] no never-feature (target, IDs, Updated On) used 
+  [OK] every text feature has <= 255 categories in train 
+  [OK] time features match an independent datetime.strptime parse (2,000 test rows) 
+  [OK] train target encodings are out-of-fold (differ from the full-train fit) (98.3% of train values differ)
+  [OK] test features are identical when test labels are shuffled (test labels never read) 
+  [OK] transformation is deterministic (second run gives identical train and test features) 
+  [OK] frequency counts come from train only 
+  [OK] IUCR categories come from train only (254 most frequent training codes, rest OTHER) 
+Updated results\improvement_table.csv
+Wrote results\transformation\transformation_results.md
+Baseline 0.5615  Cleaned 0.5619  Transformed 0.6381  delta vs baseline +0.0766

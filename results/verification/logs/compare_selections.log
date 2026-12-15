@@ -1,0 +1,13 @@
+{'set': 'all 40 features', 'n': 40, 'split': 'split 1', 'F1': np.float64(0.6324352986168867), 'loss': np.float64(0.0)}
+{'set': 'final: 40 minus weather (decision 19)', 'n': 38, 'split': 'split 1', 'F1': np.float64(0.6327582712992605), 'loss': np.float64(-0.0003229726823739121)}
+{'set': "Claude's procedure (reduced set)", 'n': 11, 'split': 'split 1', 'F1': np.float64(0.6314470908442575), 'loss': np.float64(0.0009882077726291276)}
+{'set': "GPT's greedy elimination", 'n': 8, 'split': 'split 1', 'F1': np.float64(0.6312659713401102), 'loss': np.float64(0.001169327276776359)}
+{'set': 'all 40 features', 'n': 40, 'split': 'split 2', 'F1': np.float64(0.6347936881205894), 'loss': np.float64(0.0)}
+{'set': 'final: 40 minus weather (decision 19)', 'n': 38, 'split': 'split 2', 'F1': np.float64(0.6351681514858433), 'loss': np.float64(-0.00037446336525381874)}
+{'set': "Claude's procedure (reduced set)", 'n': 11, 'split': 'split 2', 'F1': np.float64(0.6332555762071431), 'loss': np.float64(0.0015381119134462162)}
+{'set': "GPT's greedy elimination", 'n': 8, 'split': 'split 2', 'F1': np.float64(0.6330182317432388), 'loss': np.float64(0.0017754563773506222)}
+                                  set  n  F1 split 1  F1 split 2  loss split 1  loss split 2  within threshold on both
+                      all 40 features 40    0.632435    0.634794      0.000000      0.000000                      True
+final: 40 minus weather (decision 19) 38    0.632758    0.635168     -0.000323     -0.000374                      True
+     Claude's procedure (reduced set) 11    0.631447    0.633256      0.000988      0.001538                     False
+             GPT's greedy elimination  8    0.631266    0.633018      0.001169      0.001775                     False
