@@ -1,8 +1,15 @@
 # Feature selection stage (Person 4)
 
-**Result: all 40 transformation features are kept.** A reduced set of 11 features came within the
-noise threshold on the first validation split but not on the second, so under the rule fixed before
-any run, nothing is removed. Test F1 stays at **0.6381 (+0.0766 over the baseline)**.
+**Result: 38 features, test F1 0.6380 (+0.0765 over the baseline).** The statistical procedure
+removed nothing: a reduced set of 11 features came within the noise threshold on the first
+validation split but not on the second, so under the rule fixed before any run, all 40 stayed. After
+the LLM review of the verification, the two weather columns were removed because they can't be
+shown to be available when a report is entered (decision 19).
+
+**The test set was scored twice, and both scores are reported:** first with all 40 features (0.6381),
+then, after decision 19, with the final 38 (0.6380). The +0.0765 is measured from the raw baseline,
+as the improvement table requires; against the transformation stage, feature selection changes test
+F1 by −0.0001.
 
 Every judgement call is in [`../verification/task4_decisions.md`](../verification/task4_decisions.md),
 and each was made before seeing the results it governs.
@@ -39,6 +46,8 @@ in groups so that a feature can't hide behind its copy.
   If the last 3 months had fallen more than 10% below the earlier ratio, `Year` would have been
   removed whatever its F1. It didn't fire: 1.013 against 0.999. October 2026 alone is 0.938, which is
   reported as a caveat (decision 18).
+- **Weather removed after the procedure** (decision 19), as an availability rule: only features that can
+  be shown to be available at report entry are eligible.
 - **GPT's code fixed only where needed to run** (decision 5): `"\\n"` typos and an output file name.
   See [`src/gpt_feature_selection.py`](../../src/gpt_feature_selection.py).
 
@@ -61,8 +70,12 @@ All other groups, removed one at a time, cost between −0.0008 and +0.0011, whi
 0.0010. **On split 2 they lost 0.0015**, just over 0.0014, so the reduced set was not confirmed and all
 40 features are kept (decision 17).
 
-**Test set** (scored once, after the selection was frozen): F1 0.6381 with seed 42, the same as
-the transformation stage, because no feature was removed.
+**Weather removed (decision 19).** Weather averages readings from the crime's whole clock hour, and
+the data has no report-entry time, so it can't be shown to be available at report entry. On
+validation, the 38 features are slightly better than all 40 (+0.0003 on split 1, +0.0004 on split 2).
+
+**Test set:** first scored with all 40 features (F1 0.6381, seed 42), then a second time after
+decision 19 with the final 38: **0.6380** (seeds 42, 0, 1, 2: 0.6380, 0.6370, 0.6380, 0.6369).
 
 ## 5. Comparing the two LLMs' methods
 
@@ -71,6 +84,7 @@ Both reduced sets scored the same way: same seeds, both splits
 
 | Set | Features | Loss on split 1 | Loss on split 2 | Within 0.0014 on both |
 |---|---|---|---|---|
+| Final: all 40 minus weather | 38 | −0.0003 | −0.0004 | yes |
 | Claude's procedure | 11 | 0.0010 | 0.0015 | no |
 | GPT's greedy elimination | 8 | 0.0012 | 0.0018 | no |
 
@@ -93,7 +107,7 @@ Both still show the same thing: 8 to 11 features carry almost all of the signal.
 | `Beat` is a core feature | Claude | −0.0001 ✗ |
 | `Year` is risky because of late-recorded arrests | Claude | lag check clean when pooled; `Year` is the 3rd most useful group. Partly ✗ |
 | `precip_mm` missing values mark recent records | Claude | ✓ 80–95% missing since Q3 2025 (verification) |
-| Weather may not be available at report time | GPT | blanking weather costs 0.0001, so the model doesn't use it ✓ (verification) |
+| Weather may not be available at report time | GPT | ✓ it averages readings from later in the hour; removed (decision 19), with no loss in F1 |
 | About the same F1 with 10–15 fewer features | Claude | 11 features, close but not confirmed. Partly ✓ |
 | HistGB has no `feature_importances_` | Claude | ✓ (checked in scikit-learn 1.8.0) |
 
@@ -111,6 +125,6 @@ python -u -B src/gpt_feature_selection.py   # GPT's procedure, for the compariso
 python -B src/compare_selections.py         # both reduced sets on the same seeds and splits
 ```
 
-Outputs: `selected_features.txt` (the 40 kept features, in the order `transform()` returns them),
+Outputs: `selected_features.txt` (the 38 final features, in the order `transform()` returns them),
 `selection.md`, `gpt_selected_features.txt`, `llm_method_comparison.md`, and the "Feature selection" row
 of `results/improvement_table.csv`. Logs are in `results/verification/logs/`.

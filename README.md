@@ -43,7 +43,11 @@ python -B src/run_transformation.py
 The first makes every decision on a validation split of the training rows (our groups, two checks of common LLM advice, and every LLM suggestion that differs from ours) and writes results/transformation/llm_checks.md. The second scores baseline, cleaned and the final transformation on the test set, runs the leakage checks, writes results/transformation/transformation_results.md and features.txt, and adds a Transformation row to results/improvement_table.csv. Write-up and two-LLM comparison: results/transformation/README.md. Prompts and responses: prompts/transformation/. Colab: notebooks/transformation.ipynb. Unit tests: `python -m pytest -q tests`.
 
 ## Feature selection and final verification (Person 4)
-Feature selection keeps all 40 transformation features: an 11-feature set came within model-seed noise on one validation split but not on a second, so nothing was removed (test F1 0.6381, unchanged). The final verification checks labels, leakage, weather, IUCR, results over time and reproducibility; all 14 checks pass. Decisions: results/verification/task4_decisions.md.
+Feature selection keeps 38 of the 40 transformation features (test F1 0.6380). The statistical procedure removed nothing (an 11-feature set came within model-seed noise on one validation split but not on a second); the two weather columns were then removed because they can't be shown to be available when a report is entered. The test set was scored twice, first with all 40 features (0.6381), and both scores are reported. The final verification checks data, labels, leakage, weather, Year, IUCR, results over time and reproducibility; all 16 checks pass. Decisions: results/verification/task4_decisions.md.
+
+Data files used for every result (SHA-256 with line endings normalised to LF, checked by `src/verification.py`):
+- `data/crimes_integrated.csv`: `a602e1a3258d5b19710d7214499288039fd1cc5fa461e554f3f7afd4e35114ca`
+- `data/test_ids.csv`: `9142fdd7b53a8943c85f701305286213450107b4ae380ec4f31ff7ba06c43380`
 
 Run from the repository root (needs data/crimes_integrated.csv), in this order:
 

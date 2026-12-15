@@ -16,8 +16,6 @@ INCPERCAP
 UNEMP_RATE
 Station Name
 Station Address
-temp_c
-precip_mm
 dist_own_station_km
 dist_nearest_station_km
 nearest_station_district

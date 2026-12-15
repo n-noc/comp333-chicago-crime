@@ -3,7 +3,9 @@
 Adopted from Claude Opus 5.5's answer (prompts/feature_selection/claude-opus-5.5-extra/). Team change,
 following results/verification/task4_decisions.md (decision 11): the Year label-lag check runs
 FIRST, and if the last 3 months fall more than 10% below the earlier ratio, Year is removed before
-any F1 comparison, whatever its F1.
+any F1 comparison, whatever its F1. Decision 19: weather (temp_c, precip_mm) is removed from the
+selection afterwards, as an availability rule outside the statistical procedure, because it cannot be
+shown to be available when a report is entered (it averages readings from later in the same hour).
 
 Every decision is made on VALIDATION splits of the cleaned training rows. The test set is scored
 only with --final, once, after selected_features.txt is frozen.
@@ -43,6 +45,12 @@ from split_and_score import (INTEGRATED_CSV, ROOT, TARGET, TEST_IDS_CSV, evaluat
                              load_split, make_validation_split, select_features)
 
 LAG_MONTHS, LAG_DROP = 3, 0.10   # decision 11: last 3 months > 10% below the earlier ratio -> drop Year
+# Decision 19: not provably available at report entry, so never selected (applied after the procedure).
+UNAVAILABLE_AT_REPORT = ["temp_c", "precip_mm"]
+# The test set was first scored with all 40 features, before decision 19; recorded in every report.
+FIRST_TEST_SCORE = ("Test-set history: the test set was first scored on 2026-12-14 with all 40 features "
+                    "(F1 0.6381, seed 42). After the LLM review of the verification, weather was removed "
+                    "(decision 19) and the test set was scored a second time, with the features below.")
 THRESHOLD = 0.0014          # 2 x model-seed SD (0.0007): the transformation stage's rule
 SEEDS = [42, 0, 1]
 CONFIRM_SHUFFLE = 1         # rows are reordered before make_validation_split -> a different 80/20 split
@@ -217,7 +225,8 @@ def decide(args, real):
         overlap = val2_c.index.isin(val_c.index).mean()
         log(f"  split 2 ({overlap:.0%} of its validation rows were in split 1's): loss {loss_b:+.4f}")
     confirmed = current == features or loss_b <= thr
-    selected = current if confirmed else list(features)
+    statistical = current if confirmed else list(features)
+    selected = without(statistical, UNAVAILABLE_AT_REPORT)
     better = confirmed and current != features and -loss_a > thr and -loss_b > thr
 
     # report -------------------------------------------------------------------------------------------
@@ -239,13 +248,15 @@ def decide(args, real):
         "of all features)", "",
         block(steps.to_string(index=False, formatters=fmt)) if len(steps) else "No candidates.", "",
         "## 3. Result", "",
-        f"Selected {len(selected)} features; removed {len(removed)}: {', '.join(removed) or 'none'}.", "",
-        f"Loss vs all features: split 1 {loss_a:+.4f}"
-        + (f", split 2 {loss_b:+.4f} (all {full_b.mean():.4f}, selected {cur_b.mean():.4f})"
+        f"Loss of the reduced set vs all features: split 1 {loss_a:+.4f}"
+        + (f", split 2 {loss_b:+.4f} (all {full_b.mean():.4f}, reduced {cur_b.mean():.4f})"
            if current != features else "") + ".", "",
         ("Better than all features by more than the threshold on both splits." if better else
          "Same F1 as all features within seed noise." if confirmed else
          "Not confirmed on split 2, so all features are kept."), "",
+        f"The procedure keeps {len(statistical)} features. Then decision 19 removes the features that cannot be "
+        f"shown to be available at report entry: {', '.join(c for c in UNAVAILABLE_AT_REPORT if c in statistical) or 'none'}.", "",
+        f"Selected {len(selected)} features; removed {len(removed)}: {', '.join(removed) or 'none'}.", "",
     ]
     if ungrouped:
         out += [f"Not in any group (kept): {', '.join(ungrouped)}.", ""]
@@ -285,7 +296,7 @@ def final(args, real):
     args.table.write_text("\n".join(lines) + "\n", encoding="utf-8")
     report = args.out_dir / "selection.md"
     text = report.read_text(encoding="utf-8") if report.exists() else ""
-    text += ("\n## Test set (scored once, after the selection was frozen)\n\n"
+    text += ("\n## Test set (scored after the selection was frozen)\n\n" + FIRST_TEST_SCORE + "\n\n"
              f"Baseline {baseline:.4f}. {len(features)} features vs {len(selected)} selected:\n\n"
              + block(res.to_string(index=False, float_format=lambda v: f"{v:.4f}")) + "\n")
     report.write_text(text, encoding="utf-8")

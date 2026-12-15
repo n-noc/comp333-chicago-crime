@@ -10,7 +10,7 @@ Fitting 1,035,459 rows, validation 258,865 rows, 40 features, seeds [42, 0, 1], 
   census: loss -0.0002  candidate
     39 features: mean F1 0.6329  (20s)
   district: loss -0.0005  candidate
-    36 features: mean F1 0.6315  (19s)
+    36 features: mean F1 0.6315  (18s)
   freq_encodings: loss +0.0009  candidate
     39 features: mean F1 0.6325  (20s)
   te_Description: loss -0.0001  candidate
@@ -22,55 +22,55 @@ Fitting 1,035,459 rows, validation 258,865 rows, 40 features, seeds [42, 0, 1], 
   weather: loss -0.0003  candidate
     37 features: mean F1 0.6322  (20s)
   station_geometry: loss +0.0002  candidate
-    39 features: mean F1 0.6328  (21s)
+    39 features: mean F1 0.6328  (20s)
   ward: loss -0.0004  candidate
-    38 features: mean F1 0.6325  (22s)
+    38 features: mean F1 0.6325  (20s)
   calendar: loss -0.0001  candidate
-    38 features: mean F1 0.6327  (21s)
+    38 features: mean F1 0.6327  (20s)
   coordinates: loss -0.0003  candidate
-    39 features: mean F1 0.6333  (21s)
+    39 features: mean F1 0.6333  (19s)
   community_name: loss -0.0008  candidate
-    39 features: mean F1 0.6295  (21s)
+    39 features: mean F1 0.6295  (20s)
   year: loss +0.0029  keep (helps)
-    39 features: mean F1 0.6326  (21s)
+    39 features: mean F1 0.6326  (20s)
   day_of_week: loss -0.0002  candidate
-    36 features: mean F1 0.6313  (19s)
+    36 features: mean F1 0.6313  (17s)
   placeholder_flags: loss +0.0011  candidate
-    39 features: mean F1 0.6314  (21s)
+    39 features: mean F1 0.6314  (20s)
   hour: loss +0.0010  candidate
-    39 features: mean F1 0.6326  (21s)
+    39 features: mean F1 0.6326  (20s)
   beat: loss -0.0001  candidate
-    39 features: mean F1 0.6264  (21s)
+    39 features: mean F1 0.6264  (20s)
   te_Block: loss +0.0060  keep (helps)
-    39 features: mean F1 0.6272  (21s)
+    39 features: mean F1 0.6272  (20s)
   location_description: loss +0.0052  keep (helps)
-    39 features: mean F1 0.6328  (21s)
+    39 features: mean F1 0.6328  (20s)
   domestic: loss -0.0004  candidate
-    39 features: mean F1 0.6302  (21s)
+    39 features: mean F1 0.6302  (19s)
   iucr: loss +0.0022  keep (helps)
 2. Removal pass
   station_name_address: 38 features, loss vs all +0.0000 -> removed
-    37 features: mean F1 0.6324  (20s)
+    37 features: mean F1 0.6324  (18s)
   is_weekend: 37 features, loss vs all +0.0000 -> removed
-    32 features: mean F1 0.6322  (18s)
+    32 features: mean F1 0.6322  (16s)
   census: 32 features, loss vs all +0.0002 -> removed
-    31 features: mean F1 0.6320  (18s)
+    31 features: mean F1 0.6320  (16s)
   district: 31 features, loss vs all +0.0004 -> removed
-    27 features: mean F1 0.6312  (16s)
+    27 features: mean F1 0.6312  (15s)
   freq_encodings: 27 features, loss vs all +0.0012 -> removed
-    26 features: mean F1 0.6309  (16s)
+    26 features: mean F1 0.6309  (15s)
   te_Description: 26 features, loss vs all +0.0015 -> kept (set would lose too much)
-    25 features: mean F1 0.6311  (15s)
+    25 features: mean F1 0.6311  (14s)
   offence_groupings: 25 features, loss vs all +0.0014 -> removed
     24 features: mean F1 0.6307  (14s)
   te_Beat: 24 features, loss vs all +0.0017 -> kept (set would lose too much)
-    23 features: mean F1 0.6313  (15s)
+    23 features: mean F1 0.6313  (14s)
   weather: 23 features, loss vs all +0.0012 -> removed
-    20 features: mean F1 0.6311  (14s)
+    20 features: mean F1 0.6311  (13s)
   station_geometry: 20 features, loss vs all +0.0013 -> removed
-    19 features: mean F1 0.6314  (14s)
+    19 features: mean F1 0.6314  (13s)
   ward: 19 features, loss vs all +0.0010 -> removed
-    17 features: mean F1 0.6305  (13s)
+    17 features: mean F1 0.6305  (12s)
   calendar: 17 features, loss vs all +0.0019 -> kept (set would lose too much)
     17 features: mean F1 0.6302  (12s)
   coordinates: 17 features, loss vs all +0.0023 -> kept (set would lose too much)
@@ -78,7 +78,7 @@ Fitting 1,035,459 rows, validation 258,865 rows, 40 features, seeds [42, 0, 1], 
   community_name: 18 features, loss vs all -0.0001 -> removed
     17 features: mean F1 0.6326  (12s)
   day_of_week: 17 features, loss vs all -0.0002 -> removed
-    13 features: mean F1 0.6317  (10s)
+    13 features: mean F1 0.6317  (11s)
   placeholder_flags: 13 features, loss vs all +0.0007 -> removed
     12 features: mean F1 0.6304  (10s)
   hour: 12 features, loss vs all +0.0021 -> kept (set would lose too much)
@@ -90,4 +90,4 @@ Fitting 1,035,459 rows, validation 258,865 rows, 40 features, seeds [42, 0, 1], 
     40 features: mean F1 0.6348  (20s)
     11 features: mean F1 0.6333  (9s)
   split 2 (20% of its validation rows were in split 1's): loss +0.0015
-Selected 40 features. Wrote results\feature_selection\selection.md
+Selected 38 features. Wrote results\feature_selection\selection.md

@@ -60,11 +60,13 @@ station_name_address             38 0.6324     +0.0000 -0.0005 -0.0002 +0.0009  
 
 ## 3. Result
 
-Selected 40 features; removed 0: none.
-
-Loss vs all features: split 1 +0.0010, split 2 +0.0015 (all 0.6348, selected 0.6333).
+Loss of the reduced set vs all features: split 1 +0.0010, split 2 +0.0015 (all 0.6348, reduced 0.6333).
 
 Not confirmed on split 2, so all features are kept.
+
+The procedure keeps 40 features. Then decision 19 removes the features that cannot be shown to be available at report entry: temp_c, precip_mm.
+
+Selected 38 features; removed 2: temp_c, precip_mm.
 
 ## Year: label-lag check (fitting rows only, run before any F1 comparison)
 
@@ -95,14 +97,16 @@ Date
 2026-10  11053        0.139                   0.148  0.938           0.946
 ```
 
-## Test set (scored once, after the selection was frozen)
+## Test set (scored after the selection was frozen)
 
-Baseline 0.5615. 40 features vs 40 selected:
+Test-set history: the test set was first scored on 2026-12-14 with all 40 features (F1 0.6381, seed 42). After the LLM review of the verification, weather was removed (decision 19) and the test set was scored a second time, with the features below.
+
+Baseline 0.5615. 40 features vs 38 selected:
 
 ```
- seed  all_features  selected  delta
-   42        0.6381    0.6381 0.0000
-    0        0.6370    0.6370 0.0000
-    1        0.6368    0.6368 0.0000
-    2        0.6364    0.6364 0.0000
+ seed  all_features  selected   delta
+   42        0.6381    0.6380 -0.0001
+    0        0.6370    0.6370 -0.0000
+    1        0.6368    0.6380  0.0012
+    2        0.6364    0.6369  0.0005
 ```

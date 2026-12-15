@@ -1,6 +1,6 @@
 """Compare the two LLMs' reduced feature sets on the same footing (task4_decisions.md, decision 5).
 
-Scores all 40 features, Claude's procedure's reduced set (before its confirmation failed) and the set
+Scores all 40 features, the final set (40 minus weather), Claude's procedure's reduced set (before its confirmation failed) and the set
 GPT's greedy elimination kept, with the same seeds on both validation splits that
 src/feature_selection.py uses. Training rows only; the test set is never used.
 
@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 import transformation as T
-from feature_selection import CONFIRM_SHUFFLE, SEEDS, THRESHOLD, prepare
+from feature_selection import CONFIRM_SHUFFLE, SEEDS, THRESHOLD, UNAVAILABLE_AT_REPORT, prepare
 from split_and_score import INTEGRATED_CSV, ROOT, TEST_IDS_CSV, evaluate, make_validation_split
 
 OUT = ROOT / "results" / "feature_selection"
@@ -28,7 +28,9 @@ rows = []
 for split, (fit_c, val_c) in splits.items():
     fit_t, val_t, features, _ = T.transform(fit_c, val_c, base)
     full = np.array([evaluate(fit_t, val_t, features, seed=s) for s in SEEDS])
-    for name, feats in [("all 40 features", features), ("Claude's procedure (reduced set)", CLAUDE_REDUCED),
+    final = [c for c in features if c not in UNAVAILABLE_AT_REPORT]
+    for name, feats in [("all 40 features", features), ("final: 40 minus weather (decision 19)", final),
+                        ("Claude's procedure (reduced set)", CLAUDE_REDUCED),
                         ("GPT's greedy elimination", GPT_REDUCED)]:
         f1 = full if feats is features else np.array([evaluate(fit_t, val_t, feats, seed=s) for s in SEEDS])
         rows.append({"set": name, "n": len(feats), "split": split, "F1": f1.mean(), "loss": (full - f1).mean()})

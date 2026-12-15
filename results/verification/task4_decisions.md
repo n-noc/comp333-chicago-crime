@@ -1,8 +1,9 @@
 # Task 4 decisions (feature selection and final verification)
 
-Decisions made by Gabriel Shufelt on 2026-12-14, before any feature-selection run. Each one
-was a judgement call. The rest of task 4 follows them, and anything that departs from them
-is noted in the write-up.
+Decisions made by Gabriel Shufelt on 2026-12-14. Decisions 1–16 were recorded before any
+feature-selection run; 17–18 after the selection results; 19–22 after the LLM review of the
+verification. They were committed together with the results, so git alone does not prove the
+order. Each one was a judgement call; anything that departs from them is noted in the write-up.
 
 ## Setup
 
@@ -47,6 +48,18 @@ is noted in the write-up.
 | 17 | Reduced set not confirmed | The 11-feature set lost 0.0010 on split 1 but 0.0015 on split 2 (threshold 0.0014). Following decision 4, **all 40 features are kept**. The near-miss and the 4 groups that clearly help are reported, but no smaller set is adopted after the fact | Changing the rule after a narrow failure is the validation overfitting this procedure exists to prevent |
 | 18 | `Year` and the October 2026 dip | The pooled 3-month ratio (1.013 vs 0.999 earlier) did not trigger decision 11, so `Year` stays (it helps F1 by 0.0029 on every seed). October 2026 alone is 0.938, about 13% below the months before it; reported as a caveat that the newest month's labels are probably a little low | Follow the rule as set; report what it didn't catch |
 
+## Decisions after the LLM review of the verification
+
+Both LLMs reviewed the verification (`prompts/verification/`). These calls came out of it.
+
+| # | Decision | Choice | Why |
+|---|---|---|---|
+| 19 | Weather | **Removed from the final model** as an availability rule applied after the selection procedure: only features that can be shown to be available when a report is entered are eligible. The test set is scored a second time with the resulting 38 features, and both scores are reported | GPT-6.2: weather averages readings from later in the crime's hour and there is no report-entry time, so availability can't be shown. Validation shows the model loses nothing measurable without it |
+| 20 | Splitting by Case Number group | Not adopted. The split in `data/test_ids.csv` stays; cleaning step 6 (79 training rows dropped because their Case Number is in test, no labels used) is reported as a limitation | Every stage shares the split; changing it would invalidate the whole improvement table |
+| 21 | Data hashes | SHA-256 of `crimes_integrated.csv` and `test_ids.csv` (line endings normalised) recorded in the README and checked in `verification.py` only, not in the shared `load_integrated()` | A check in shared code would break other teammates' runs on a differently obtained copy |
+| 22 | Cleaning losing 0.004 on the split by date | Claude's hypothesis (step 5 confounding missing weather with placeholder times) is not tested; the finding is reported to the cleaning owner | Out of task 4's scope |
+
 ## Open items for teammates
 
 - Run the final Colab top to bottom with the pinned versions (decision 14).
+- Rerun `feature_selection.py` and `verification.py` on a second machine.
