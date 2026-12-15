@@ -106,7 +106,7 @@ Both still show the same thing: 8 to 11 features carry almost all of the signal.
 | `Domestic` is a core feature | both | −0.0004 ✗ both |
 | `Beat` is a core feature | Claude | −0.0001 ✗ |
 | `Year` is risky because of late-recorded arrests | Claude | lag check clean when pooled; `Year` is the 3rd most useful group. Partly ✗ |
-| `precip_mm` missing values mark recent records | Claude | ✓ 80–95% missing since Q3 2025 (verification) |
+| `precip_mm` missing values mark recent records | Claude | ✓ 72–94% missing since Q4 2025 (verification) |
 | Weather may not be available at report time | GPT | ✓ it averages readings from later in the hour; removed (decision 19), with no loss in F1 |
 | About the same F1 with 10–15 fewer features | Claude | 11 features, close but not confirmed. Partly ✓ |
 | HistGB has no `feature_importances_` | Claude | ✓ (checked in scikit-learn 1.8.0) |
