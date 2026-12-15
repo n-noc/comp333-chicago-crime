@@ -64,3 +64,18 @@ python -B src/verification.py
 ```
 
 The first makes every selection decision on validation splits and writes results/feature_selection/selection.md and selected_features.txt. The second scores the frozen selection on the test set once and adds a Feature selection row to results/improvement_table.csv. The third runs the final checks and writes results/verification/verification_results.md. The two-LLM comparison (`python -u -B src/gpt_feature_selection.py`, then `python -B src/compare_selections.py`) and the write-up are in results/feature_selection/README.md; the verification findings are in results/verification/README.md. Prompts and responses: prompts/feature_selection/ and prompts/verification/.
+
+## Modeling stage and final Colab (Person 5)
+One script rebuilds every stage from the shared split (baseline, cleaning, transformation, and feature selection from `results/feature_selection/selected_features.txt`) and scores each with the shared `evaluate()`, so every row of `results/improvement_table.csv` comes from the same run. It then chooses the model and decision threshold on a validation split of the training rows (threshold on one half, F1 on the other, the team's model-seed-noise rule), refits the chosen model on all training rows with the selected features, and scores the test set once. Result: the final model (HistGradientBoosting with 127 leaves, decision threshold 0.353 chosen on validation, the 38 selected features) reaches test F1 **0.6560**, +0.0944 over the baseline and +0.0181 over the feature selection stage with the default model (model seeds 0-2: 0.6556-0.6565). The earlier stage rows differ from the stage owners' Windows runs in the fourth decimal (Transformation 0.6379 vs 0.6381, Feature selection 0.6378 vs 0.6380): same data file and pinned libraries, different platform; see `results/modeling/modeling_results.md`.
+
+Run from the repository root (needs data/crimes_integrated.csv):
+
+```bash
+python -B -W ignore src/run_modeling.py
+```
+
+Outputs: `results/modeling/modeling_results.md` (stage table, validation comparison, final metrics, checks), `results/modeling/validation_results.csv`, `results/modeling/test_predictions.csv` (one row per test record: id, arrest, baseline_pred, final_proba, final_pred), `models/baseline_model.joblib` and `models/final_model.joblib` (a `modeling.ArrestModel` with its features, train categories and threshold; it scores frames from `modeling.prepare(...)`). Prompts: `prompts/modeling/`. Unit tests: `python -m pytest -q tests`.
+
+LLMs: Claude Code (Claude Opus 5.5) built the stage; GPT-6.2 critiqued it in a new chat. GPT's suggestions were tested on the same validation halves (`python -B -W ignore src/modeling_llm_checks.py`, needs the optional `pip install lightgbm catboost`; writes `results/modeling/llm_checks.md`). CatBoost scored +0.0044 on validation but was not adopted: the whole pipeline uses scikit-learn's HistGradientBoosting, and CatBoost needs about 8 minutes per fit. Two-LLM comparison: `results/modeling/llm_comparison.md`.
+
+Final Colab: `notebooks/final_colab.ipynb` clones the repository, downloads the archive, runs the tests and every stage in order (baseline, cleaning, transformation, feature selection test score, verification), then the modeling stage, and shows the improvement table, a chart, the saved model and the predictions. The saved outputs are from a full run with the pinned versions.
