@@ -53,3 +53,27 @@ Compares each LLM, the baseline model and the final pipeline on the same rows (F
 interval, precision, recall, ROC AUC, and the paired gap to the pipeline). Writes
 `results/direct_llm/direct_llm_results.md` and `.csv`. If some batches are still missing it scores only the
 rows every LLM has answered, so you can check partial results. Unit tests: `python -m pytest -q tests/test_direct_llm.py`.
+
+## How the replies were checked
+
+Before scoring anything, the script makes sure every batch has all its rows, each one only once and in the
+right format. That way a missing line can't slip through and throw off the score. All 10 batches were fine for
+both LLMs, and both were scored on exactly the same test rows as the pipeline.
+
+The counts in the analysis replies were also checked against the 200 examples. The GPT-6.2 ones that were
+checked turned out right. Claude Sonnet 5.5 said there were 29 arrests when there are 28, and was off by one in
+two other places, even though it said it had counted by hand. Its conclusions still hold, but it's worth
+checking any number an LLM gives before repeating it.
+
+## Choices made
+
+To keep things fair, both LLMs got the same examples and batches, with the same effort setting and no tools.
+Every batch went into a new chat so earlier answers couldn't affect later ones.
+
+A couple of things went wrong along the way. GPT-6.2's reply for batch 5 pasted with a stray backslash at the
+end of every line, so those were removed and nothing else was touched. The first analysis prompt also still had
+the prediction instructions in it, so GPT-6.2 asked for rows that weren't there. After fixing it, the prompt
+went into a new chat (see `analysis_prompt.txt` and each LLM's `analysis_response.md`).
+
+The pipeline ended up slightly ahead, though not by enough to call it a clear win. It's still the better pick,
+since it raises fewer false alarms and can score the whole test set on its own.
