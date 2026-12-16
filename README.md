@@ -79,3 +79,23 @@ Outputs: `results/modeling/modeling_results.md` (stage table, validation compari
 LLMs: Claude Code (Claude Opus 5.5) built the stage; GPT-6.2 critiqued it in a new chat. GPT's suggestions were tested on the same validation halves (`python -B -W ignore src/modeling_llm_checks.py`, needs the optional `pip install lightgbm catboost`; writes `results/modeling/llm_checks.md`). CatBoost scored +0.0044 on validation but was not adopted: the whole pipeline uses scikit-learn's HistGradientBoosting, and CatBoost needs about 8 minutes per fit. Two-LLM comparison: `results/modeling/llm_comparison.md`.
 
 Final Colab: `notebooks/final_colab.ipynb` clones the repository, downloads the archive, runs the tests and every stage in order (baseline, cleaning, transformation, feature selection test score, verification), then the modeling stage, and shows the improvement table, a chart, the saved model and the predictions. The saved outputs are from a full run with the pinned versions.
+
+## Direct LLM prediction (Person 6)
+Claude Sonnet 5.5 and GPT-6.2 (both at Medium effort, tools off) each got 200 labelled training examples and predicted the same 1,000 test rows, in 10 batches of 100. The baseline and final model are scored on those same rows with the same F1 (Arrest = True).
+
+| System | F1 | vs baseline |
+|---|---|---|
+| Baseline | 0.514 | — |
+| GPT-6.2 | 0.554 | +0.039 |
+| Claude Sonnet 5.5 | 0.563 | +0.048 |
+| Final model | 0.608 | +0.093 |
+
+The final model is slightly ahead, but the gap is borderline: 0.045 over Claude (95% interval -0.007 to 0.097) and 0.054 over GPT (0.002 to 0.107). It scores 0.608 on this sample and 0.656 on the full test set.
+
+Run from the repository root:
+
+```bash
+python -B src/score_direct_llm.py
+```
+
+Outputs: `results/direct_llm/`. Prompts, responses, settings and how they were checked: `prompts/direct_llm/README.md`. Explanation of the differences: the "Direct LLM prediction" section of `notebooks/final_colab.ipynb`. Claude Code was used to write the scripts and draft the text; see `prompts/direct_llm/claude-code/`.
