@@ -25,7 +25,7 @@ Run from the repository root or from `notebooks/`; both find the root `data/` fo
 Prompts and LLM responses are in `prompts/<stage>/<llm>/`, and each stage's evidence is in `results/<stage>/`.
 
 ## Final project
-Team confirmation of LLM versions, the Colab link, presenters and model evaluation results is pending. Save prompts and responses organized by stage and model. Use the same held-out test records and F1 definition across comparisons.
+Final Colab (view access): https://colab.research.google.com/drive/1BcnuE4nf4p6hQbKdC7fZqniqVf0WJZf9
 
 ## Transformation stage (Person 3)
 Time features from Date, cross-fitted target + frequency encoding of IUCR, Description, Block and Beat, and IUCR as a top-254 category in place of its target encoding (suggested by both LLMs), on top of the cleaning stage. Four groups were tested; the two that did not beat the cleaned data by more than model-seed noise on a validation split (codes as categories, derived features) were left out.
@@ -78,7 +78,7 @@ Outputs: `results/modeling/modeling_results.md` (stage table, validation compari
 
 LLMs: Claude Code (Claude Opus 5.5) built the stage; GPT-6.2 critiqued it in a new chat. GPT's suggestions were tested on the same validation halves (`python -B -W ignore src/modeling_llm_checks.py`, needs the optional `pip install lightgbm catboost`; writes `results/modeling/llm_checks.md`). CatBoost scored +0.0044 on validation but was not adopted: the whole pipeline uses scikit-learn's HistGradientBoosting, and CatBoost needs about 8 minutes per fit. Two-LLM comparison: `results/modeling/llm_comparison.md`.
 
-Final Colab: `notebooks/final_colab.ipynb` clones the repository, downloads the archive, runs the tests and every stage in order (baseline, cleaning, transformation, feature selection test score, verification), then the modeling stage, and shows the improvement table, a chart, the saved model and the predictions. The saved outputs are from a full run with the pinned versions.
+Final Colab: `notebooks/final_colab.ipynb` ([shared copy](https://colab.research.google.com/drive/1BcnuE4nf4p6hQbKdC7fZqniqVf0WJZf9)) clones the repository, downloads the archive, runs the tests and every stage in order (baseline, cleaning, transformation, feature selection test score, verification), then the modeling stage, and shows the improvement table, a chart, the saved model and the predictions. The saved outputs are from a full run with the pinned versions. On Colab the modeling stage picks `hgb_larger_slow` (test F1 0.6583), which is almost tied with `hgb_larger` on validation; the reported results stay the committed ones above.
 
 ## Direct LLM prediction (Person 6)
 Claude Sonnet 5.5 and GPT-6.2 (both at Medium effort, tools off) each got 200 labelled training examples and predicted the same 1,000 test rows, in 10 batches of 100. The baseline and final model are scored on those same rows with the same F1 (Arrest = True).
