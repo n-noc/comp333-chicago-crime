@@ -27,6 +27,8 @@ Prompts and LLM responses are in `prompts/<stage>/<llm>/`, and each stage's evid
 ## Final project
 Final Colab (view access): https://colab.research.google.com/github/n-noc/comp333-chicago-crime/blob/main/notebooks/final_colab.ipynb
 
+[View the final presentation (PDF)](slides.pdf).
+
 ## Transformation stage (Person 3)
 Time features from Date, cross-fitted target + frequency encoding of IUCR, Description, Block and Beat, and IUCR as a top-254 category in place of its target encoding (suggested by both LLMs), on top of the cleaning stage. Four groups were tested; the two that did not beat the cleaned data by more than model-seed noise on a validation split (codes as categories, derived features) were left out.
 
